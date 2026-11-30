@@ -367,7 +367,7 @@
       show();
       ctl.append(
         el("div", { class: "pgroup" }, el("div", { class: "plabel" }, el("strong", null, "Curvature of utility "), etaVal, el("span", { class: "note" }, " shaded: 95% set")), etaIn, etaTicks),
-        el("div", { class: "pgroup" }, el("div", { class: "plabel" }, el("strong", null, "Net governance costs "), kapVal, el("span", { class: "note" }, " within the 90% interval")), kapIn, kapTicks),
+        el("div", { class: "pgroup" }, el("div", { class: "plabel" }, el("strong", null, "Net governance costs "), kapVal, el("span", { class: "note" }, " within its one-sided 95% bounds")), kapIn, kapTicks),
         el("div", { class: "preset" }, reset));
     }
 
