@@ -396,15 +396,14 @@
       const mx = Math.max(...P.map((p) => Math.max(p.actual_posts || 0, p[k] || 0)), 1);
       allocBody.replaceChildren();
       for (const p of P) {
-        const bars = el("td", { class: "bars" },
-          pbar(p.actual_posts, mx, "var(--s-actual)", `${p.short_name || p.name}: ${p.actual_posts ?? "–"} of ${ta} posts in the actual executive`),
-          pbar(p[k], mx, "var(--s-compare)", `${p.short_name || p.name}: ${p[k] ?? "–"} of ${tc} posts in the optimal executive`));
+        const posts = (n, t) => (n === null || n === undefined) ? "–" : `${n} (${pct(t ? n / t : 0)})`;
+        const bars = [el("td", { class: "num" }, posts(p.actual_posts || 0, ta)), el("td", { class: "num" + ((p[k] || 0) !== (p.actual_posts || 0) ? " chg" : "") }, posts(p[k] || 0, tc))];
         allocBody.append(el("tr", null,
           el("td", null, el("strong", null, p.short_name || p.name), el("div", { class: "note" }, p.short_name ? p.name : "")),
           el("td", { class: "num" }, p.first_preference_masked ? "–" : pct(p.first_preference_share)),
           el("td", { class: "num" }, pct(p.official_vote_share)),
           el("td", { class: "num" }, pct(p.official_seat_share)),
-          bars));
+          ...bars));
       }
     }
     // pipeline: first preferences -> votes -> seats -> actual posts -> optimal posts
@@ -451,7 +450,7 @@
     sel.value = has("optimum_posts") ? "optimum_posts" : sel.value;
     drawAlloc(); drawPipe(); drawLevels();
     const allocBox = el("div", null,
-      el("h2", { id: "execs" }, "Actual and optimal executives"),
+      el("h2", { id: "execs" }, "Actual and optimal executives given the existing party supply"),
       el("p", { class: "note" }, "How could the same posts be better divided among the parties on offer? In relative affinities, as in Section 6 of the paper: each citizen's most valued party is her reference. The optimal executive maximises citizens' welfare given how much they value every rated party. The menu shows how it changes with the curvature of utility and other choices, and gives the optima in absolute affinities, including those with the governance costs of Section 7."),
       el("div", { class: "grid2 relstats" },
         stat("Allocation loss", fmt(rl.certainty_equivalent_loss, 3), "relative affinities, η = 0.74, κ = 0 (Section 6)"),
@@ -461,9 +460,9 @@
         el("p", { class: "note", style: "margin:8px 0 0" }, "From first preferences to posts: parties' shares of first preferences (declared closest party), of official votes and seats, and of partisan posts in the actual and the optimal executive. Parties are coloured from left (red) to right (blue).")),
       el("details", { class: "posts" }, el("summary", null, "Posts by party (table)"),
         el("div", { class: "tablewrap" }, el("table", { class: "alloc" },
-          el("thead", null, el("tr", null, el("th", null, "Party"), el("th", { class: "num" }, "First pref."), el("th", { class: "num" }, "Votes"), el("th", { class: "num" }, "Seats"), el("th", null, "Posts: actual / optimal"))),
+          el("thead", null, el("tr", null, el("th", null, "Party"), el("th", { class: "num" }, "First pref."), el("th", { class: "num" }, "Votes"), el("th", { class: "num" }, "Seats"), el("th", { class: "num" }, "Posts, actual"), el("th", { class: "num" }, "Posts, optimal"))),
           allocBody)),
-        el("div", { class: "legend" }, el("span", null, el("i", { style: "background:var(--s-actual)" }), "Actual executive"), el("span", null, el("i", { style: "background:var(--s-compare)" }), "Optimal executive"))));
+        el("p", { class: "note" }, "Posts: number of partisan posts, and share of the executive's partisan posts in brackets. Bold: the optimal executive gives the party a different number of posts.")));
 
     // governance
     const gv = d.governance;
