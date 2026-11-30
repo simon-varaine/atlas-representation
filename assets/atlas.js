@@ -225,9 +225,33 @@
     const nameOf = Object.fromEntries(P.map((p) => [String(p.id), p.short_name || p.name]));
     const kap = meta.kappa;
 
-    // header
+    // header: back link, previous / next election of the same country, and the country's timeline
+    function countryNav() {
+      const same = summary.filter((r) => r.file && r.iso3 === row.iso3 && (r.source || "CSES") === (row.source || "CSES"))
+        .sort((a, b) => (a.election_date > b.election_date ? 1 : -1));
+      const i = same.findIndex((r) => r.id === row.id);
+      const href = (r) => "election.html?id=" + encodeURIComponent(r.id);
+      const prev = i > 0 ? same[i - 1] : null, next = i < same.length - 1 ? same[i + 1] : null;
+      const arrow = (r, dir) => r
+        ? el("a", { class: "navarrow", href: href(r), title: `${dir === "prev" ? "Previous" : "Next"} election: ${fmtDate(r.election_date)}`, "aria-label": `${dir === "prev" ? "Previous" : "Next"} election in ${r.country}` }, dir === "prev" ? "←" : "→")
+        : el("span", { class: "navarrow off", "aria-hidden": "true" }, dir === "prev" ? "←" : "→");
+      const yCount = {}; same.forEach((r) => { const y = year(r.election_date); yCount[y] = (yCount[y] || 0) + 1; });
+      const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const lab = (r) => { const y = year(r.election_date); return yCount[y] > 1 ? MON[+r.election_date.slice(5, 7) - 1] + " " + y : y; };
+      const chips = el("span", { class: "yearchips" }, ...same.map((r) => r.id === row.id
+        ? el("span", { class: "yc cur", "aria-current": "page" }, lab(r))
+        : el("a", { class: "yc", href: href(r), title: fmtDate(r.election_date) }, lab(r))));
+      document.addEventListener("keydown", (e) => {
+        if (e.target.closest && e.target.closest("input,select,textarea")) return;
+        if (e.key === "ArrowLeft" && prev) location.href = href(prev);
+        if (e.key === "ArrowRight" && next) location.href = href(next);
+      });
+      return el("div", { class: "cnav" },
+        el("a", { class: "note", href: "index.html" }, "← All elections"),
+        el("span", { class: "cnav-r" }, arrow(prev, "prev"), chips, arrow(next, "next")));
+    }
     const head = el("div", null,
-      el("p", { class: "note" }, el("a", { href: "index.html" }, "← All elections")),
+      countryNav(),
       el("h1", null, `${md.country}, ${fmtDate(md.election_date)}`),
       el("p", { class: "lede" },
         (cx.cabinet_name && !/^WHOGOV/i.test(cx.cabinet_name)) ? `Executive formed after the election: cabinet ${cx.cabinet_name}` + (cx.cabinet_start ? `, from ${fmtDate(cx.cabinet_start)}` : "") + `, ${cx.partisan_posts} partisan posts.` : `Executive formed after the election: ${cx.partisan_posts} partisan posts` + (md.regime === "presidential" ? " in the president's first cabinet." : ".")),

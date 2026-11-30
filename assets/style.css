@@ -193,3 +193,12 @@ details.posts summary { font-size: 14px; }
 .seg button:disabled { color: var(--ink-3); cursor: not-allowed; opacity: .55; }
 .gaugectl ~ .grid4 { margin-top: 12px; }
 .gaugectl ~ .grid4 .card { background: var(--surface-2); border-color: transparent; }
+.cnav { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 14px; }
+.cnav-r { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.navarrow { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 15px; text-decoration: none; }
+.navarrow:hover { border-color: var(--ink-3); text-decoration: none; }
+.navarrow.off { color: var(--ink-3); opacity: .45; }
+.yearchips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.yc { font-size: 12.5px; padding: 2px 7px; border-radius: 999px; color: var(--ink-2); border: 1px solid transparent; font-variant-numeric: tabular-nums; }
+a.yc:hover { border-color: var(--rule); text-decoration: none; }
+.yc.cur { background: var(--ink); color: var(--surface); font-weight: 600; }
