@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="assets/style.css?v=2">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="assets/style.css?v=6">
 <title>About · Atlas of executive representation</title>
 </head><body data-page="about">
 <header class="site"><div class="wrap">
@@ -11,16 +11,17 @@
 <p class="lede">The atlas accompanies the paper <em>The Utility of Representation in Government</em> (Simon Varaine, Univ. Grenoble Alpes, preliminary draft, November 2026). It shows, election by election, the quantities that the paper aggregates.</p>
 
 <h2>What is measured</h2>
-<p>Each citizen has a <strong>represented share</strong>: the share of executive power held by the parties she values, weighted by how much she values them relative to her most valued party. Affinities come from the like–dislike ratings of the Comparative Study of Electoral Systems (CSES). A citizen derives utility from her represented share with a curvature parameter η, estimated in the paper at 0.74 (95% set 0.52 to 0.93): half of the represented share yields about three quarters of the utility of full representation.</p>
-<p>The <strong>optimal executive</strong> is the allocation of the actual number of partisan posts among the rated parties that maximises the sum of citizens' utilities. The <strong>representational loss</strong> is the gap between the optimal and the actual executive, expressed in certainty-equivalent represented share.</p>
-<p>The <strong>representation gauge</strong> uses absolute affinities (ratings divided by ten) and decomposes the gap between full representation and the executive actually formed into a <em>supply loss</em> (how far each citizen's best available party falls short of full representation), a <em>conflict loss</em> (no common executive can give every citizen her best party) and an <em>allocation loss</em> (the actual executive falls short of the best one the supply allows).</p>
+<p>Each citizen has a <strong>represented share</strong>: the share of executive power held by the parties she values, weighted by how much she values them. Affinities come from the like–dislike ratings of the Comparative Study of Electoral Systems (CSES). A citizen derives utility from her represented share with a curvature parameter η, estimated in the paper at 0.74 (95% set 0.52 to 0.93): half of the represented share yields about three quarters of the utility of full representation.</p>
+<p><strong>Two bases of affinities.</strong> With <em>absolute affinities</em>, the default of the atlas, affinities are ratings divided by ten: a represented share of 1 means the whole executive held by a party the citizen rates 10/10. They account for how highly citizens rate the parties on offer, but they also reflect how respondents use the rating scale, which differs across countries. With <em>relative affinities</em>, the reference of Section 6 of the paper, ratings are divided by the citizen's highest rating: a represented share of 1 means the whole executive held by her own most valued party. Respondents whose highest rating is zero are then set aside. Every election page can switch between the two.</p>
+<p><strong>Units.</strong> All figures are certainty equivalents of represented share: the represented share which, enjoyed equally by all citizens, would yield the same total welfare. The gauge decomposes the gap between full representation and the executive actually formed into a <em>supply loss</em> (how far each citizen's best available party falls short of full representation), a <em>conflict loss</em> (no common executive can give every citizen her best party) and an <em>allocation loss</em> (the actual executive falls short of the best one the supply allows). With relative affinities, the supply loss is zero by construction, and the allocation loss is the loss reported in Section 6 of the paper.</p>
+<p>The <strong>optimal executive</strong> is the allocation of the actual number of partisan posts among the rated parties that maximises the sum of citizens' utilities. The <strong>best attainable representation</strong> is its certainty equivalent.</p>
 <p><strong>Governance costs.</strong> Sharing power may carry net costs or benefits common to all citizens, modelled as κ times the dispersion of the executive between parties whose electorates do not value each other. The paper bounds κ above at 0.177. Each election page reports the values of κ at which the actual executive would become optimal, and at which the optimum would become single-party.</p>
 
 <h2>How to read an election page</h2>
 <ul>
-<li><strong>Actual and optimal executives</strong>: posts held by each party in the actual executive and in a comparison allocation, which can be changed (curvature at the bounds of its set, the actual number of parties, respondents reweighted by recalled vote, governance costs).</li>
+<li><strong>Actual and optimal executives</strong>: shares of first preferences, votes, seats and posts in the actual and the optimal executive. The optimal executive follows the choice of affinities and curvature in the gauge; the menu also shows it under governance costs, with the actual number of parties, or with respondents reweighted by recalled vote. The table of posts by party opens below the chart.</li>
 <li><strong>Who values whom</strong>: the mean relative affinity of each party's supporters for each party. Broadly valued parties are those whose column is dark across rows; they tend to appear in optimal executives even when small.</li>
-<li><strong>Where the loss arises</strong>: contributions of the overlap of constituencies, the conversion of preferences into votes, of votes into seats and of seats into posts.</li>
+<li><strong>Where the allocation loss arises</strong> (relative affinities, as in Appendix E of the paper): contributions of the overlap of constituencies, the conversion of preferences into votes, of votes into seats and of seats into posts.</li>
 </ul>
 
 <h2>Sample and caveats</h2>
@@ -51,5 +52,5 @@
   Data: CSES, PPEG, ParlGov, V-Party, Manifesto Project, Bochsler, Hänni and Grofman, Bormann and Golder, International IDEA — see <a href="about.html#sources">sources</a>. Aggregate statistics only; no individual survey records. Version v74 data, November 2026.
 </div></footer>
 <div id="tip" role="tooltip"></div>
-<script src="assets/atlas.js?v=2"></script>
+<script src="assets/atlas.js?v=6"></script>
 </body></html>

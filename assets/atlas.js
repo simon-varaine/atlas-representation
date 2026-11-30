@@ -70,11 +70,21 @@
     const years = kept.map((r) => +year(r.election_date)).filter(Boolean);
     $("#span").textContent = Math.min(...years) + "–" + Math.max(...years);
 
-    const state = { q: "", regime: "all", sort: "country", dir: 1, iso: null };
+    const MEASURES = {
+      loss_abs: { label: "Allocation loss", tip: "Allocation loss (absolute affinities)", kind: "loss", rank: "rank_abs", nopt: "n_opt" },
+      loss: { label: "Allocation loss, relative affinities (Section 6)", tip: "Allocation loss (relative affinities, Section 6 of the paper)", kind: "loss", rank: "rank", nopt: "n_opt_rel" },
+      conflict: { label: "Conflict loss", tip: "Conflict loss (absolute affinities)", kind: "loss", nopt: "n_opt" },
+      realised: { label: "Realised representation", tip: "Realised representation (absolute affinities)", kind: "level", nopt: "n_opt" },
+      potential: { label: "Supply potential", tip: "Supply potential (absolute affinities)", kind: "level", nopt: "n_opt" },
+    };
+    const state = { q: "", regime: "all", sort: "country", dir: 1, iso: null, m: "loss_abs" };
     const tbody = $("#tbl tbody");
-    const maxLoss = Math.max(...kept.map((r) => r.loss || 0));
+    const val = (r) => r[state.m];
 
     function render() {
+      const M = MEASURES[state.m];
+      const mx = Math.max(...kept.map((r) => val(r) || 0));
+      $("#mhead").textContent = (M.kind === "loss" ? (state.m === "loss" ? "Loss (rel.)" : state.m === "conflict" ? "Conflict" : "Loss") : state.m === "realised" ? "Realised" : "Potential") + " ↕";
       let rows = kept.filter((r) =>
         (state.regime === "all" || r.regime === state.regime) &&
         (!state.iso || r.isonum === state.iso) &&
@@ -82,17 +92,18 @@
       const key = {
         country: (r) => r.country + r.election_date,
         date: (r) => r.election_date,
-        loss: (r) => r.loss,
+        measure: (r) => val(r) ?? -1,
         realised: (r) => r.realised,
-        best: (r) => r.best,
       }[state.sort];
       rows.sort((a, b) => (key(a) > key(b) ? 1 : key(a) < key(b) ? -1 : 0) * state.dir);
       tbody.replaceChildren();
       if (!rows.length) { tbody.append(el("tr", null, el("td", { colspan: 7, class: "empty" }, "No election matches."))); return; }
       for (const r of rows) {
         const href = "election.html?id=" + encodeURIComponent(r.id);
-        const lossBar = el("div", { class: "minibar" }, el("span", { style: `width:${100 * (r.loss || 0) / maxLoss}%` }));
-        tipOn(lossBar, `Representational loss: <b>${fmt(r.loss)}</b> of represented share<br>${r.main_sample ? "Rank " + r.rank + " of 146 (main sample)" : "Pure presidential election"}`);
+        const v = val(r);
+        const bar = el("div", { class: "minibar" }, el("span", { style: `width:${100 * (v || 0) / mx}%` }));
+        const rk = M.rank && r[M.rank] ? `<br>Rank ${r[M.rank]} of 146 (1 = largest loss)` : (M.rank && !r.main_sample ? "<br>Pure presidential election, not ranked" : "");
+        tipOn(bar, `${M.tip}: <b>${fmt(v)}</b>${rk}`);
         const g = el("div", { class: "minigauge" },
           el("div", { class: "best", style: `width:${100 * (r.best || 0)}%` }),
           el("div", { class: "real", style: `width:${100 * (r.realised || 0)}%` }));
@@ -101,9 +112,9 @@
           el("td", null, el("a", { href }, r.country)),
           el("td", { class: "num" }, fmtDate(r.election_date)),
           el("td", null, regimeLabel[r.regime] || "–"),
-          el("td", { class: "num" }, (r.n_actual ?? "–") + " → " + (r.n_opt ?? "–")),
-          el("td", { class: "num" }, fmt(r.loss)),
-          el("td", null, lossBar),
+          el("td", { class: "num" }, (r.n_actual ?? "–") + " → " + (r[M.nopt] ?? "–")),
+          el("td", { class: "num" }, fmt(v, M.kind === "level" ? 2 : 3)),
+          el("td", null, bar),
           el("td", null, g));
         tbody.append(tr);
       }
@@ -115,57 +126,74 @@
     function selectCountry(iso, name, scroll) {
       state.iso = (state.iso === iso) ? null : iso;
       document.querySelectorAll("#map path.c").forEach((p) => p.classList.toggle("sel", p.dataset.iso === state.iso));
-      chip.hidden = !state.iso;
-      if (state.iso) chip.textContent = name;
+      if (chip) { chip.hidden = !state.iso; if (state.iso) chip.textContent = name; }
       render();
       if (state.iso && scroll) {
         const t = $(".controls").getBoundingClientRect().top;
         if (t > window.innerHeight * 0.6 || t < 0) $(".controls").scrollIntoView({ behavior: "smooth", block: "start" });
       }
     }
-    chip.addEventListener("click", () => selectCountry(state.iso, "", false));
-    try {
+    if (chip) chip.addEventListener("click", () => selectCountry(state.iso, "", false));
+    let paintMap = () => {};
+    if ($("#map")) try {
       const mp = await getJSON("data/map.json");
       const by = {};
       for (const r of kept) (by[r.isonum] = by[r.isonum] || []).push(r);
-      const means = Object.values(by).map((a) => a.reduce((s, r) => s + (r.loss || 0), 0) / a.length);
-      const hiL = Math.ceil(Math.max(...means) * 100) / 100;
-      $("#hi").textContent = hiL.toFixed(2); $("#lo").textContent = "0";
       const NS = "http://www.w3.org/2000/svg";
       const svg = document.createElementNS(NS, "svg");
       svg.setAttribute("viewBox", mp.world.join(" "));
       svg.setAttribute("role", "img");
-      svg.setAttribute("aria-label", "World map of the countries in the atlas, shaded by mean loss");
+      svg.setAttribute("aria-label", "World map of the countries in the atlas");
+      const covered = [];
       for (const c of mp.countries) {
         const p = document.createElementNS(NS, "path");
         p.setAttribute("d", c.d); p.setAttribute("class", "c");
         const key = c.id || c.name;
         const rows = by[key];
         if (rows) {
-          const m = rows.reduce((s, r) => s + (r.loss || 0), 0) / rows.length;
-          const t = Math.min(1, m / hiL);
           p.classList.add("has"); p.dataset.iso = key;
-          p.setAttribute("style", `fill:color-mix(in oklab, var(--heat-hi) ${(18 + 82 * t).toFixed(0)}%, var(--heat-lo))`);
           p.setAttribute("tabindex", "0");
           const name = rows[0].country;
-          const ys = rows.map((r) => +year(r.election_date)).sort((a, b) => a - b);
-          p.setAttribute("aria-label", `${name}: ${rows.length} elections, mean loss ${fmt(m)}`);
-          tipOn(p, `<b>${name}</b><br>${rows.length} election${rows.length > 1 ? "s" : ""}, ${ys[0]}${ys.length > 1 ? "–" + ys[ys.length - 1] : ""}<br>Mean loss: <b>${fmt(m)}</b>`);
           p.addEventListener("click", () => selectCountry(key, name, true));
           p.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectCountry(key, name, true); } });
+          covered.push([p, rows]);
         }
         svg.append(p);
       }
-      // draw covered countries last so their outlines sit on top
-      svg.querySelectorAll("path.has").forEach((p) => svg.append(p));
+      covered.forEach(([p]) => svg.append(p));
       $("#map").append(svg);
+      paintMap = () => {
+        const M = MEASURES[state.m];
+        const mean = (rows) => { const a = rows.map(val).filter((x) => x !== null && x !== undefined); return a.length ? a.reduce((s, x) => s + x, 0) / a.length : null; };
+        const ms = covered.map(([, rows]) => mean(rows)).filter((x) => x !== null);
+        const lo = M.kind === "loss" ? 0 : Math.floor(Math.min(...ms) * 10) / 10;
+        const hi = M.kind === "loss" ? Math.ceil(Math.max(...ms) * 100) / 100 : Math.ceil(Math.max(...ms) * 10) / 10;
+        $("#lo").textContent = M.kind === "loss" ? "0" : lo.toFixed(1);
+        $("#hi").textContent = M.kind === "loss" ? hi.toFixed(2) : hi.toFixed(1);
+        $("#maptitle").textContent = `Country mean of ${M.tip.charAt(0).toLowerCase() + M.tip.slice(1)}. Click a country to list its elections.`;
+        for (const [p, rows] of covered) {
+          const m = mean(rows);
+          const t = m === null ? 0 : Math.max(0, Math.min(1, (m - lo) / (hi - lo)));
+          p.setAttribute("style", `fill:color-mix(in oklab, var(--heat-hi) ${(18 + 82 * t).toFixed(0)}%, var(--heat-lo))`);
+          const name = rows[0].country;
+          const ys = rows.map((r) => +year(r.election_date)).sort((a, b) => a - b);
+          p.setAttribute("aria-label", `${name}: ${rows.length} elections, mean ${M.label.toLowerCase()} ${fmt(m, M.kind === "level" ? 2 : 3)}`);
+          tipOn(p, `<b>${name}</b><br>${rows.length} election${rows.length > 1 ? "s" : ""}, ${ys[0]}${ys.length > 1 ? "–" + ys[ys.length - 1] : ""}<br>${M.tip}, mean: <b>${fmt(m, M.kind === "level" ? 2 : 3)}</b>`);
+        }
+      };
       const views = { world: mp.world, europe: mp.europe };
       document.querySelectorAll("#mapview button").forEach((b) => b.addEventListener("click", () => {
         document.querySelectorAll("#mapview button").forEach((x) => x.setAttribute("aria-pressed", "false"));
         b.setAttribute("aria-pressed", "true");
         svg.setAttribute("viewBox", views[b.dataset.v].join(" "));
       }));
-    } catch (e) { $(".mapcard").hidden = true; }
+    } catch (e) { if ($(".mapcard")) $(".mapcard").hidden = true; }
+    const msel = $("#measure");
+    if (msel) {
+      msel.replaceChildren(...Object.entries(MEASURES).map(([k, M]) => el("option", { value: k }, M.label)));
+      msel.addEventListener("change", () => { state.m = msel.value; paintMap(); render(); });
+    }
+    paintMap();
 
     $("#q").addEventListener("input", (e) => { state.q = e.target.value.trim().toLowerCase(); render(); });
     document.querySelectorAll("#regime button").forEach((b) => b.addEventListener("click", () => {
@@ -174,7 +202,7 @@
     }));
     document.querySelectorAll("th.sortable").forEach((th) => th.addEventListener("click", () => {
       const k = th.dataset.k;
-      if (state.sort === k) state.dir *= -1; else { state.sort = k; state.dir = (k === "loss") ? -1 : 1; }
+      if (state.sort === k) state.dir *= -1; else { state.sort = k; state.dir = (k === "measure") ? -1 : 1; }
       render();
     }));
     render();
@@ -212,66 +240,104 @@
         el("span", { class: "badge" }, md.main_sample ? "Main sample" : "Pure presidential, evaluated separately"),
         cx.respondents_rounded_to_ten ? el("span", { class: "badge" }, "≈ " + cx.respondents_rounded_to_ten.toLocaleString("en-GB") + " respondents") : null));
 
-    // stat tiles
+    // ---------- representation and its losses: one gauge, two bases ----------
     const rl = d.relative_loss;
-    const gRef = d.gauges_absolute.find((g) => Math.abs(g.eta - meta.eta) < 1e-6);
+    const chn = rl.conversion_chain || null;
+    const isRef = (e) => Math.abs(e - meta.eta) < 1e-6;
     const lv = (g, q) => { const x = g && g.levels.find((l) => l.quantity === q); return x ? x.certainty_equivalent : null; };
-    const tiles = el("div", { class: "grid4" },
-      stat("Representational loss", fmt(rl.certainty_equivalent_loss), md.main_sample ? `rank ${rl.main_sample_rank} of 146 (1 = largest)` : "represented share"),
-      stat("Realised representation", fmt(lv(gRef, "realised_representation"), 2), "certainty-equivalent share"),
-      stat("Best attainable", fmt(lv(gRef, "best_attainable_representation"), 2), "with the parties on offer"),
-      stat("Supply potential", fmt(lv(gRef, "supply_potential"), 2), "each citizen's best party"));
-
-    // gauge with eta selector
-    const gaugeBox = el("div", { class: "card", style: "margin-top:12px" });
-    const etaSeg = el("div", { class: "seg", role: "group", "aria-label": "Curvature" });
     const etas = d.gauges_absolute.map((g) => g.eta);
-    let etaSel = etas.find((e) => Math.abs(e - meta.eta) < 1e-6) ?? etas[0];
+    let etaSel = etas.find(isRef) ?? etas[0];
+    let basis = "abs";
+    const BASES = {
+      abs: { label: "Absolute affinities", desc: "Accounts for how highly citizens rate the parties on offer.", anchor: "1 = the whole executive held by a party the citizen rates 10/10." },
+      rel: { label: "Relative affinities (Section 6)", desc: "Takes each citizen's most valued party on offer as her reference for full representation, as in Section 6 of the paper.", anchor: "1 = the whole executive held by the citizen's own most valued party." },
+    };
+    const basisSeg = el("div", { class: "seg", role: "group", "aria-label": "Affinities" });
+    const etaSeg = el("div", { class: "seg", role: "group", "aria-label": "Curvature" });
+    const pressOnly = (seg, b) => { seg.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", "false")); b.setAttribute("aria-pressed", "true"); };
+    for (const k of ["abs", "rel"]) {
+      const b = el("button", { type: "button", "aria-pressed": String(k === basis) }, BASES[k].label);
+      b.addEventListener("click", () => { basis = k; pressOnly(basisSeg, b); syncOptimum(); drawLevels(); });
+      basisSeg.append(b);
+    }
     for (const e of etas) {
-      const b = el("button", { "aria-pressed": String(e === etaSel), type: "button" }, "η = " + (Math.abs(e - meta.eta) < 1e-6 ? "0.74 (estimate)" : e.toFixed(2)));
-      b.addEventListener("click", () => { etaSel = e; etaSeg.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", "false")); b.setAttribute("aria-pressed", "true"); drawGauge(); });
+      const b = el("button", { "aria-pressed": String(e === etaSel), type: "button" }, "η = " + (isRef(e) ? "0.74 (estimate)" : e.toFixed(2)));
+      b.addEventListener("click", () => { etaSel = e; pressOnly(etaSeg, b); syncOptimum(); drawLevels(); });
       etaSeg.append(b);
     }
+    const tiles = el("div", { class: "grid4" });
     const gaugeInner = el("div", { class: "gauge" });
-    function drawGauge() {
+    const basisDesc = el("p", { class: "note", style: "margin:8px 0 0" });
+    const unitNote = el("p", { class: "note", style: "margin:10px 0 0" });
+    const etaNote = el("span", { class: "note" });
+    function levels() {
+      if (basis === "rel") {
+        if (!chn) return { na: md.regime === "presidential" ? "Levels in relative affinities are reported for parliamentary and semi-presidential elections; the allocation loss is " + fmt(rl.certainty_equivalent_loss) + "." : "Levels in relative affinities are unavailable for this election; the allocation loss is " + fmt(rl.certainty_equivalent_loss) + "." };
+        return { real: chn.ce_actual, best: chn.ce_optimum, pot: 1, rank: md.main_sample ? rl.main_sample_rank : null };
+      }
       const g = d.gauges_absolute.find((x) => x.eta === etaSel);
-      gaugeInner.replaceChildren();
-      if (!g || !g.optimum_available) { gaugeInner.append(el("p", { class: "note" }, g && g.unavailable_reason ? g.unavailable_reason : "Unavailable.")); return; }
-      const real = lv(g, "realised_representation"), best = lv(g, "best_attainable_representation"), pot = lv(g, "supply_potential");
+      if (!g || !g.optimum_available) return { na: (g && g.unavailable_reason) || "Unavailable." };
+      return { real: lv(g, "realised_representation"), best: lv(g, "best_attainable_representation"), pot: lv(g, "supply_potential"), rank: isRef(etaSel) && md.main_sample ? row.rank_abs : null };
+    }
+    function drawLevels() {
+      etaSeg.hidden = basis === "rel";
+      etaNote.textContent = basis === "rel" ? "η = 0.74 (estimate)" : "";
+      basisDesc.textContent = BASES[basis].desc;
+      unitNote.replaceChildren(
+        el("strong", null, BASES[basis].anchor), " Each figure is a certainty equivalent: the represented share which, enjoyed equally by all citizens, would yield the same total welfare. The losses are the differences between successive levels.",
+        ...(basis === "abs" ? [" Absolute affinities reflect both party evaluations and respondents' use of the rating scale: compare across countries with care, especially the supply potential."] : [" By construction, the supply loss is zero: each citizen's most valued party is her reference. Respondents whose highest score is zero are set aside."]));
+      const L = levels();
+      tiles.replaceChildren(); gaugeInner.replaceChildren();
+      if (L.na) { gaugeInner.append(el("p", { class: "note" }, L.na)); return; }
+      tiles.append(
+        stat("Realised representation", fmt(L.real, 2), "the actual executive"),
+        stat("Allocation loss", fmt(L.best - L.real, 3), L.rank ? `rank ${L.rank} of 146 (1 = largest)` : "best attainable − realised"),
+        stat("Best attainable", fmt(L.best, 2), "optimal executive, κ = 0"),
+        stat("Supply potential", basis === "rel" ? "1" : fmt(L.pot, 2), basis === "rel" ? "reference, by construction" : "each citizen governed by her best party"));
       const segs = [
-        ["Realised representation", real, "var(--s-realised)"],
-        ["Allocation loss", best - real, "var(--s-alloc)"],
-        ["Conflict loss", pot - best, "var(--s-conflict)"],
-        ["Supply loss", 1 - pot, "var(--s-supply)"],
+        ["Realised representation", L.real, "var(--s-realised)"],
+        ["Allocation loss", L.best - L.real, "var(--s-alloc)"],
+        ["Conflict loss", L.pot - L.best, "var(--s-conflict)"],
+        ["Supply loss", 1 - L.pot, "var(--s-supply)"],
       ];
       const bar = el("div", { class: "bar" });
       for (const [lab, v, col] of segs) {
-        const s = el("div", { style: `width:${Math.max(0, 100 * v)}%;background:${col}` });
+        if (v <= 1e-9) continue;
+        const s = el("div", { style: `width:${100 * v}%;background:${col}` });
         tipOn(s, `${lab}: <b>${fmt(v, 3)}</b>`);
         bar.append(s);
       }
       gaugeInner.append(bar, el("div", { class: "scale" }, ...[0, 0.25, 0.5, 0.75, 1].map((x) => el("span", null, x.toFixed(2)))),
-        el("div", { class: "legend" }, ...segs.map(([lab, v, col]) => el("span", null, el("i", { style: `background:${col}` }), `${lab} ${fmt(v, 2)}`))));
+        el("div", { class: "legend" }, ...segs.map(([lab, v, col]) => el("span", null, el("i", { style: `background:${col}` }), `${lab} ${fmt(Math.max(0, v), lab.endsWith("loss") ? 3 : 2)}`))));
     }
-    drawGauge();
-    gaugeBox.append(el("div", { style: "display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center" },
-      el("strong", null, "From full representation to the executive actually formed"), etaSeg),
-      el("p", { class: "note", style: "margin:6px 0 0" }, "Absolute affinities, in certainty-equivalent represented share: the share of executive power held by a perfectly valued party that would give citizens the same welfare. The losses are differences between successive levels."),
-      gaugeInner);
+    const gaugeBox = el("div", { class: "card", style: "margin-top:18px" },
+      el("div", { class: "gaugehead" }, el("strong", null, "From full representation to the executive actually formed"),
+        el("div", { class: "gaugectl" }, basisSeg, etaSeg, etaNote)),
+      basisDesc, tiles, gaugeInner, unitNote);
 
-    // allocation comparison
-    const options = [
-      ["optimum_posts", "Reference: η = 0.74, κ = 0"],
-      ["optimum_eta_low_posts", "η = 0.52"],
-      ["optimum_eta_high_posts", "η = 0.93"],
-      ["fixed_party_count_optimum_posts", "With the actual number of parties"],
-      ["declared_vote_reweighted_optimum_posts", "Respondents reweighted by recalled vote"],
-      ["absolute_optimum_posts", "Absolute affinities, κ = 0"],
-      ["optimum_kappa_lower_posts", `Absolute affinities, κ = ${kap.lower_5th.toFixed(2)} (net benefits of sharing)`],
-      ["optimum_kappa_upper_posts", `Absolute affinities, κ = ${kap.upper_95th.toFixed(2)} (upper bound on costs)`],
-      ["optimum_kappa_sensitivity_posts", `Absolute affinities, κ = ${kap.sensitivity_bound.toFixed(2)} (sensitivity bound)`],
-    ].filter(([k]) => P.some((p) => p[k] !== null && p[k] !== undefined));
-    const sel = el("select", { "aria-label": "Optimal executive" }, ...options.map(([k, l]) => el("option", { value: k }, l)));
+    // ---------- actual and optimal executives ----------
+    const OPTS = [
+      ["Absolute affinities", [
+        ["absolute_optimum_posts", "η = 0.74, κ = 0 (reference)"],
+        ["absolute_optimum_eta_low_posts", "η = 0.52, κ = 0"],
+        ["absolute_optimum_eta_high_posts", "η = 0.93, κ = 0"],
+        ["optimum_kappa_lower_posts", `κ = ${kap.lower_5th.toFixed(2)} (net benefits of sharing)`],
+        ["optimum_kappa_upper_posts", `κ = ${kap.upper_95th.toFixed(2)} (upper bound on costs)`],
+        ["optimum_kappa_sensitivity_posts", `κ = ${kap.sensitivity_bound.toFixed(2)} (sensitivity bound)`]]],
+      ["Relative affinities (Section 6)", [
+        ["optimum_posts", "η = 0.74, κ = 0 (reference)"],
+        ["optimum_eta_low_posts", "η = 0.52"],
+        ["optimum_eta_high_posts", "η = 0.93"],
+        ["fixed_party_count_optimum_posts", "With the actual number of parties"],
+        ["declared_vote_reweighted_optimum_posts", "Respondents reweighted by recalled vote"]]],
+    ];
+    const has = (k) => P.some((p) => p[k] !== null && p[k] !== undefined);
+    const sel = el("select", { "aria-label": "Optimal executive" },
+      ...OPTS.map(([g, os]) => el("optgroup", { label: g }, ...os.filter(([k]) => has(k)).map(([k, l]) => el("option", { value: k }, (g.startsWith("Absolute") ? "Absolute · " : "Relative · ") + l)))));
+    function syncOptimum() {
+      const want = basis === "rel" ? "optimum_posts" : isRef(etaSel) ? "absolute_optimum_posts" : etaSel < meta.eta ? "absolute_optimum_eta_low_posts" : "absolute_optimum_eta_high_posts";
+      if (has(want) && sel.value !== want) { sel.value = want; drawAlloc(); drawPipe(); }
+    }
     const allocBody = el("tbody");
     const totalPosts = (k) => P.reduce((s, p) => s + (p[k] || 0), 0);
     function drawAlloc() {
@@ -332,18 +398,19 @@
     const pipeLegend = el("div", { class: "legend" }, ...P.map((p) => el("span", null, el("i", { style: `background:${colorOf[p.id]}` }), p.short_name || p.name)),
       el("span", null, el("i", { class: "otherswatch" }), "Other / not covered"));
     sel.addEventListener("change", () => { drawAlloc(); drawPipe(); });
-    drawAlloc(); drawPipe();
+    if (has("absolute_optimum_posts")) sel.value = "absolute_optimum_posts";
+    drawAlloc(); drawPipe(); drawLevels();
     const allocBox = el("div", null,
       el("h2", null, "Actual and optimal executives"),
-      el("p", { class: "note" }, "The optimal executive is the allocation of the same posts that maximises citizens' welfare given their affinities for all rated parties. The menu shows how it changes with the curvature of utility, governance costs and other choices."),
+      el("p", { class: "note" }, "The optimal executive is the allocation of the same posts that maximises citizens' welfare given their affinities for all rated parties. It follows the choice of affinities and curvature above; the menu also shows how it changes with governance costs and other choices."),
       el("div", { class: "controls" }, el("label", null, "Optimal executive: ", sel)),
       el("div", { class: "card" }, pipe, pipeLegend,
         el("p", { class: "note", style: "margin:8px 0 0" }, "From first preferences to posts: parties' shares of first preferences (declared closest party), of official votes and seats, and of partisan posts in the actual and the optimal executive. Parties are coloured from left (red) to right (blue).")),
-      el("h3", null, "Posts by party"),
-      el("div", { class: "tablewrap" }, el("table", { class: "alloc" },
-        el("thead", null, el("tr", null, el("th", null, "Party"), el("th", { class: "num" }, "First pref."), el("th", { class: "num" }, "Votes"), el("th", { class: "num" }, "Seats"), el("th", null, "Posts: actual / optimal"))),
-        allocBody)),
-      el("div", { class: "legend" }, el("span", null, el("i", { style: "background:var(--s-actual)" }), "Actual executive"), el("span", null, el("i", { style: "background:var(--s-compare)" }), "Optimal executive")));
+      el("details", { class: "posts" }, el("summary", null, "Posts by party (table)"),
+        el("div", { class: "tablewrap" }, el("table", { class: "alloc" },
+          el("thead", null, el("tr", null, el("th", null, "Party"), el("th", { class: "num" }, "First pref."), el("th", { class: "num" }, "Votes"), el("th", { class: "num" }, "Seats"), el("th", null, "Posts: actual / optimal"))),
+          allocBody)),
+        el("div", { class: "legend" }, el("span", null, el("i", { style: "background:var(--s-actual)" }), "Actual executive"), el("span", null, el("i", { style: "background:var(--s-compare)" }), "Optimal executive"))));
 
     // governance
     const gv = d.governance;
@@ -360,21 +427,21 @@
       el("p", { class: "note" }, `Executive dispersion: ${fmt(gv.Q_actual)} for the actual executive, ${fmt(gv.Q_absolute_optimum)} for the optimum (absolute affinities).`));
 
     // conversion chain
-    const ch = rl.conversion_chain || null;
-    const chainBox = ch ? chainCard(ch) : el("div", { class: "card" }, el("h3", { style: "margin-top:0" }, "Where the loss arises"),
+    const ch = chn;
+    const chainBox = ch ? chainCard(ch) : el("div", { class: "card" }, el("h3", { style: "margin-top:0" }, "Where the allocation loss arises"),
       el("p", { class: "note" }, md.regime === "presidential" ? "The decomposition along the conversion chain is reported for parliamentary and semi-presidential elections only." : "Not available: first preferences are missing for this election."));
     function chainCard(ch) {
     const chainItems = [["Overlap of constituencies", ch.overlap], ["Preferences → votes", ch.p_to_vote], ["Votes → seats", ch.vote_to_seat], ["Seats → government", ch.seat_to_government]];
     const span = Math.max(0.02, ...chainItems.map(([, v]) => Math.abs(v || 0)));
-    const chainBox = el("div", { class: "card chain" }, el("h3", { style: "margin-top:0" }, "Where the loss arises"),
-      el("p", { class: "note", style: "margin-top:0" }, "Contributions to the loss along the conversion of first preferences into posts; negative values bring the allocation closer to the optimum."),
+    const chainBox = el("div", { class: "card chain" }, el("h3", { style: "margin-top:0" }, "Where the allocation loss arises"),
+      el("p", { class: "note", style: "margin-top:0" }, "Contributions to the allocation loss along the conversion of first preferences into posts, in relative affinities (Section 6 and Appendix E of the paper); negative values bring the allocation closer to the optimum."),
       ...chainItems.map(([lab, v]) => {
         const w = 50 * Math.abs(v || 0) / span, left = v >= 0 ? 50 : 50 - w;
         const axis = el("div", { class: "axis" }, el("div", { class: "zero", style: "left:50%" }),
           el("div", { class: "seg2", style: `left:${left}%;width:${w}%;background:${v >= 0 ? "var(--s-conflict)" : "var(--s-alloc)"}` }));
         return el("div", { class: "row" }, el("span", null, lab), axis, el("span", { class: "num", style: "text-align:right" }, fmt(v)));
       }),
-      el("div", { class: "row" }, el("strong", null, "Total loss"), el("span"), el("strong", { style: "text-align:right" }, fmt(ch.total_loss))));
+      el("div", { class: "row" }, el("strong", null, "Allocation loss (relative)"), el("span"), el("strong", { style: "text-align:right" }, fmt(ch.total_loss))));
     return chainBox;
     }
 
@@ -420,7 +487,7 @@
         el("div", { class: "tablewrap", style: "padding:8px" }, t));
     }
 
-    root.replaceChildren(head, tiles, gaugeBox, allocBox, matBox,
+    root.replaceChildren(head, gaugeBox, allocBox, matBox,
       el("h2", null, "Governance and the conversion chain"), el("div", { class: "cols2" }, govBox, chainBox), ...(presBox ? [presBox] : []));
   }
 
