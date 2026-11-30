@@ -289,12 +289,16 @@
     }
     const nz = (v) => (Math.abs(v) < 5e-7 ? 0 : v);
     function drawLevels() {
-      etaSeg.hidden = basis === "rel";
-      etaNote.textContent = basis === "rel" ? "η = 0.74 (estimate)" : "";
+      // relative levels are exported at the estimate only (until the relative grid): other η buttons are disabled, layout stays put
+      etaSeg.querySelectorAll("button").forEach((b, i) => {
+        const off = basis === "rel" && !isRef(etas[i]);
+        b.disabled = off; b.title = off ? "Relative affinities: available at the estimate only" : "";
+      });
+      if (basis === "rel" && !isRef(etaSel)) { etaSel = etas.find(isRef); etaSeg.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String(isRef(etas[i])))); }
       basisDesc.textContent = BASES[basis].desc;
       unitNote.replaceChildren(
         el("strong", null, BASES[basis].anchor), " Each figure is a certainty equivalent: the represented share which, enjoyed equally by all citizens, would yield the same total welfare. The losses are the differences between successive levels.",
-        ...(basis === "abs" ? [" Absolute affinities reflect both party evaluations and respondents' use of the rating scale: compare across countries with care, especially the supply loss."] : [" Each citizen's most valued party is her reference, so the supply loss only arises when that party lies outside the parties covered."]));
+        ...(basis === "abs" ? [" Absolute affinities reflect both party evaluations and respondents' use of the rating scale: compare across countries with care, especially the supply loss."] : [" Each citizen's most valued party is her reference, so the supply of parties is not assessed. Where some citizens' most valued party lies outside the parties covered, a small grey remainder closes the bar."]));
       const L = levels();
       tiles.replaceChildren(); gaugeInner.replaceChildren(); cmpLine.replaceChildren();
       if (basis === "abs") {
@@ -313,12 +317,13 @@
         stat("Realised representation", fmt(L.real, 2), "with the actual executive"),
         stat("Allocation loss", fmt(nz(L.best - L.real), 3), L.rank ? `rank ${L.rank} of 146 (1 = largest)` : "the actual executive falls short of the optimal one"),
         stat("Conflict loss", fmt(nz(L.pot - L.best), 3), "citizens must share one executive"),
-        stat("Supply loss", fmt(nz(1 - L.pot), 3), basis === "rel" ? "most valued party outside the parties covered" : "no party on offer fully represents citizens"));
+        ...(basis === "abs" ? [stat("Supply loss", fmt(nz(1 - L.pot), 3), "no party on offer fully represents citizens")] : []));
+      tiles.className = basis === "abs" ? "grid4" : "grid3";
       const segs = [
         ["Realised representation", L.real, "var(--s-realised)"],
         ["Allocation loss", L.best - L.real, "var(--s-alloc)"],
         ["Conflict loss", L.pot - L.best, "var(--s-conflict)"],
-        ["Supply loss", 1 - L.pot, "var(--s-supply)"],
+        [basis === "abs" ? "Supply loss" : "Most valued party outside the parties covered", 1 - L.pot, "var(--s-supply)"],
       ];
       const bar = el("div", { class: "bar" });
       for (const [lab, v, col] of segs) {
@@ -328,11 +333,11 @@
         bar.append(s);
       }
       gaugeInner.append(bar, el("div", { class: "scale" }, ...[0, 0.25, 0.5, 0.75, 1].map((x) => el("span", null, x.toFixed(2)))),
-        el("div", { class: "legend" }, ...segs.map(([lab, v, col]) => el("span", null, el("i", { style: `background:${col}` }), `${lab} ${fmt(Math.max(0, v), lab.endsWith("loss") ? 3 : 2)}`))));
+        el("div", { class: "legend" }, ...segs.filter(([lab]) => basis === "abs" || lab !== segs[3][0]).map(([lab, v, col]) => el("span", null, el("i", { style: `background:${col}` }), `${lab} ${fmt(Math.max(0, v), lab.endsWith("loss") ? 3 : 2)}`))));
     }
     const gaugeBox = el("div", { class: "card", style: "margin-top:18px" },
-      el("div", { class: "gaugehead" }, el("strong", null, "From full representation to the executive actually formed"),
-        el("div", { class: "gaugectl" }, basisSeg, etaSeg, etaNote)),
+      el("div", { class: "gaugehead" }, el("strong", null, "From full representation to the executive actually formed")),
+      el("div", { class: "gaugectl" }, basisSeg, etaSeg),
       basisDesc, tiles, gaugeInner, cmpLine, unitNote);
 
     // ---------- actual and optimal executives ----------
@@ -508,8 +513,7 @@
         el("div", { class: "tablewrap", style: "padding:8px" }, t));
     }
 
-    root.replaceChildren(head, gaugeBox, allocBox, matBox,
-      el("h2", null, "Governance and the conversion chain"), el("div", { class: "cols2" }, govBox, chainBox), ...(presBox ? [presBox] : []));
+    root.replaceChildren(head, gaugeBox, allocBox, ...(presBox ? [presBox] : []), matBox);
   }
 
   function stat(label, value, sub) {
