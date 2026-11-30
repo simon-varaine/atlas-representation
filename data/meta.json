@@ -1,0 +1,236 @@
+{
+ "schema_version": "2.0.0",
+ "manuscript": "eta_representation_v74.tex",
+ "generated_date": "2026-11-30",
+ "eta": 0.7361451849485136,
+ "eta_score_set": [
+  0.52,
+  0.93
+ ],
+ "kappa": {
+  "lower_5th": -0.13977627992798586,
+  "joint_point": 0.01938919046967473,
+  "upper_95th": 0.1766895423499848,
+  "sensitivity_bound": 0.8651322445335785
+ },
+ "retained_elections": 162,
+ "excluded_elections": 76,
+ "main_sample_elections": 146,
+ "minimum_observed_cell_n": 10,
+ "definitions": {
+  "supply_loss": {
+   "definition": "One minus the utility of each respondent being represented by their best available party",
+   "unit": "normalised utility gap"
+  },
+  "conflict_loss": {
+   "definition": "Supply potential minus best attainable representation",
+   "unit": "normalised utility gap"
+  },
+  "allocation_loss": {
+   "definition": "Best attainable minus realised representation",
+   "unit": "normalised utility gap"
+  },
+  "governance_loss": {
+   "definition": "Kappa times mutual-acceptance executive dispersion",
+   "unit": "normalised utility gap"
+  },
+  "welfare_shortfall": {
+   "definition": "Supply, conflict, allocation and governance losses added together",
+   "unit": "normalised utility gap"
+  },
+  "certainty_equivalent": {
+   "definition": "Inverse of the normalised utility function at the reported utility level",
+   "unit": "represented share, zero to one"
+  },
+  "inverse_utility_of_loss": {
+   "definition": "Direct inverse-utility transform of a utility loss; not additive across terms and not a difference of CE levels",
+   "unit": "represented share"
+  },
+  "additive_level_gaps_ce": {
+   "definition": "Differences between separately transformed CE levels; add to one minus CE of realised representation",
+   "unit": "represented share"
+  },
+  "relative_loss": {
+   "definition": "CE of the relative-affinity optimum minus CE of the actual executive (Section 6)",
+   "unit": "represented share"
+  },
+  "affinity": {
+   "definition": "Survey-weighted mean relative affinity with missing scores set to zero; mask if fewer than ten observed ratings support the cell",
+   "unit": "zero to one"
+  },
+  "Q": {
+   "definition": "Rao dispersion of executive shares, with mutual-acceptance distance and a zero diagonal",
+   "unit": "dimensionless"
+  },
+  "effective_magnitude": {
+   "definition": "Effective district magnitude retained by the frozen package analysis",
+   "unit": "effective seats"
+  },
+  "eta": {
+   "definition": "Curvature of the normalised represented-share utility function; fixed joint reference",
+   "unit": "dimensionless"
+  },
+  "kappa": {
+   "definition": "Net governance cost per unit of executive dispersion; negative values imply net benefits",
+   "unit": "normalised utility per unit of Q"
+  },
+  "sample_share": {
+   "definition": "Survey-weighted electorate share of the entire frozen normative sample",
+   "unit": "proportion"
+  },
+  "first_preference_share": {
+   "definition": "Declared-anchor mass normalised among anchors in the rated-party universe",
+   "unit": "proportion"
+  },
+  "official_vote_share": {
+   "definition": "Official national vote share before restriction to the analysis universe",
+   "unit": "proportion"
+  },
+  "official_seat_share": {
+   "definition": "Official national seat share before restriction to the analysis universe",
+   "unit": "proportion"
+  },
+  "within_universe_shares": {
+   "definition": "Official vote or seat shares renormalised among the parties in the analysis universe",
+   "unit": "proportion"
+  },
+  "posts": {
+   "definition": "Integer partisan ministerial posts; optima use the covered post budget and the stated affinity basis",
+   "unit": "posts"
+  },
+  "coverage": {
+   "definition": "National votes, seats or partisan posts accounted for by the rated-party universe",
+   "unit": "proportion"
+  },
+  "left_right": {
+   "definition": "Saved party ordering position, from collaborator experts, ParlGov, or a sufficiently large respondent aggregate",
+   "unit": "zero (left) to ten (right)"
+  },
+  "main_sample_rank": {
+   "definition": "Descending rank of the relative CE loss among 146 main-sample elections; minimum rank in ties",
+   "unit": "ordinal rank"
+  },
+  "fixed_party_count_loss_ce": {
+   "definition": "CE gain from replacing the actual executive by the optimum with exactly the same number of governing parties",
+   "unit": "represented share"
+  },
+  "governance_threshold": {
+   "definition": "First nonnegative kappa at which the stated allocation property holds on the certified envelope; finite actual-optimality intervals also report their end",
+   "unit": "normalised utility per unit of Q"
+  },
+  "respondents": {
+   "definition": "Normative respondents rounded to the nearest ten; no exact electorate counts",
+   "unit": "persons, rounded to tens"
+  }
+ },
+ "sources": [
+  {
+   "source": "CSES",
+   "citation": "The Comparative Study of Electoral Systems. Integrated Module Dataset, February 27, 2024; Module 6 second advance release, December 16, 2025.",
+   "url": "https://cses.org/data-download/",
+   "published": "Survey-weighted election/electorate aggregates and derived normative results; no individual data"
+  },
+  {
+   "source": "PPEG",
+   "citation": "Krause, Werner; Doering, Raphael; Stoppe, Julia. 2025. PPEG, Version 2025v1. doi:10.7910/DVN/5OAH7P.",
+   "url": "https://ppeg.wzb.eu/",
+   "published": "Official results, cabinet dates, names and partisan posts"
+  },
+  {
+   "source": "ParlGov",
+   "citation": "Doering and Manow. Parliament and Government Composition Database (ParlGov); frozen source version in pipeline configuration.",
+   "url": "https://www.parlgov.org/",
+   "published": "Party identities and left-right ordering positions"
+  },
+  {
+   "source": "V-Party",
+   "citation": "Lindberg et al. 2022. Varieties of Party Identity and Organization Dataset V2. doi:10.23696/vpartydsv2.",
+   "url": "https://www.v-dem.net/data/v-party-dataset/",
+   "published": "Contributes to the retained ESS mapping; no V-Party raw profiles in these CSES election JSONs"
+  },
+  {
+   "source": "Manifesto",
+   "citation": "Lehmann et al. 2026. Manifesto Project Dataset MPDS2026a. doi:10.25522/manifesto.mpds.2026a.",
+   "url": "https://manifesto-project.wzb.eu/",
+   "published": "Contributes to the retained mapping; no raw manifesto category vectors or documents exported"
+  },
+  {
+   "source": "Bochsler et al.",
+   "citation": "Bochsler, Haenni and Grofman. 2024. Effective district magnitude dataset, frozen version used by the reference.",
+   "url": "https://www.bochsler.eu/",
+   "published": "Election-level effective magnitude"
+  },
+  {
+   "source": "International IDEA",
+   "citation": "International IDEA. Voter Turnout Database; export retrieved 5 October 2026.",
+   "url": "https://www.idea.int/data-tools/data/voter-turnout-database",
+   "published": "Contributes to reference recalled-vote calibration/turnout targets; no individual data"
+  },
+  {
+   "source": "Bormann and Golder",
+   "citation": "Bormann, Nils-Christian and Matt Golder. 2022. Democratic Electoral Systems around the World.",
+   "url": "https://mattgolder.com/elections",
+   "published": "Rule-family coding retained by the frozen package analysis"
+  }
+ ],
+ "source_versions": {
+  "cses_imd": {
+   "version": "IMD Phase 4 Release, 2024-02-27",
+   "downloaded": "2024-02-14"
+  },
+  "cses_module6": {
+   "version": "Module 6 Second Advance Release, 2025-12-16",
+   "downloaded": "2025-12-04"
+  },
+  "ppeg_government": {
+   "version": "PPEG Government 2025v1",
+   "downloaded": "2025-11-27"
+  },
+  "ppeg_parliament": {
+   "version": "PPEG Parliament 2025v1",
+   "downloaded": "2025-11-27"
+  },
+  "parlgov_parties": {
+   "version": "ParlGov stable, 2024-08-12",
+   "downloaded": "2026-09-16"
+  },
+  "vparty": {
+   "version": "V-Party V2 frozen local source",
+   "downloaded": null
+  },
+  "manifesto": {
+   "version": "MPDS2026a",
+   "downloaded": "2026-09-18"
+  },
+  "effective_magnitude": {
+   "version": "Bochsler, Haenni and Grofman (2024), published replication",
+   "downloaded": "2026-09-30"
+  },
+  "voter_turnout": {
+   "version": "International IDEA Voter Turnout Database export",
+   "downloaded": "2026-10-05"
+  }
+ },
+ "conventions": {
+  "respondents": "Rounded to nearest ten; no exact electorate counts",
+  "party_order": "Increasing saved left-right position; unavailable positions last, then descending official vote share and party ID",
+  "party_identifiers": "Party/entity identifiers only; negative values identify documented analysis entities without a Party Facts catalogue ID",
+  "first_preferences": "Normalised among declared anchors inside the party universe; tiny electorates suppressed",
+  "survey_weights": "The frozen normative sample weights",
+  "relative_and_absolute": "Reference Section 6 allocations use relative affinities; governance-bound optima follow the absolute-affinity utility objective of R9",
+  "missing_values": "null plus explicit mask, unavailable flag or reason",
+  "licensing": "Aggregate statistics derived from the sources listed in meta.sources; no individual survey records are published. Use of the underlying data is governed by each provider's terms.",
+  "excluded_classification": "Same deterministic source lookup as the reference; null where no decisive legislative date exists or source support is absent"
+ },
+ "complementary_negative_kappa": {
+  "scope": "Atlas only; reference objects unchanged",
+  "method": "Exhaustive integer enumeration in normalised utility with absolute affinities, matching R9",
+  "tolerance": 1e-08,
+  "computational_limits": {
+   "maximum_allocations": 1000000,
+   "maximum_seconds_per_election": 90
+  },
+  "certified_elections": 146,
+  "note": "Unavailable or uncertified complementary optima are null, with reasons"
+ }
+}

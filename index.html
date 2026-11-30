@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="assets/style.css">
+<title>Atlas of executive representation</title>
+<meta name="description" content="For every election in the CSES sample: who values whom, the executive actually formed, the executive that would best represent citizens, and the welfare lost.">
+</head><body data-page="index">
+<header class="site"><div class="wrap">
+  <a class="brand" href="index.html">Atlas of executive representation<small>Companion to “The Utility of Representation in Government” · Simon Varaine</small></a>
+  <nav><a href="index.html">Elections</a><a href="about.html">About &amp; method</a><button class="theme-toggle" id="theme" type="button" aria-label="Toggle dark mode">◐</button></nav>
+</div></header>
+<main><div class="wrap">
+  <h1>Who would best represent citizens?</h1>
+  <p class="lede">For <span id="n-kept">162</span> elections in <span id="n-countries">44</span> countries (<span id="span"></span>), this atlas compares the executive actually formed with the allocation of the same ministerial posts that would best represent citizens, given how much they value every party on offer — not only their preferred one. Losses are measured in represented share: the share of executive power held by a perfectly valued party that would give citizens the same welfare.</p>
+  <div class="controls">
+    <input type="search" id="q" placeholder="Search a country or a year" aria-label="Search">
+    <div class="seg" id="regime" role="group" aria-label="Regime">
+      <button type="button" data-v="all" aria-pressed="true">All</button>
+      <button type="button" data-v="parliamentary" aria-pressed="false">Parliamentary</button>
+      <button type="button" data-v="semi-presidential" aria-pressed="false">Semi-presidential</button>
+      <button type="button" data-v="presidential" aria-pressed="false">Presidential</button>
+    </div>
+    <span class="note" id="count"></span>
+  </div>
+  <div class="tablewrap"><table id="tbl">
+    <thead><tr>
+      <th class="sortable" data-k="country">Country ↕</th>
+      <th class="sortable num" data-k="date">Election ↕</th>
+      <th>Regime</th>
+      <th class="num" title="Number of governing parties: actual → optimal">Parties</th>
+      <th class="sortable num" data-k="loss">Loss ↕</th>
+      <th></th>
+      <th class="sortable" data-k="realised" title="Blue: realised representation; green: best attainable with the parties on offer">Representation ↕</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <div class="legend"><span><i style="background:var(--s-realised)"></i>Loss / realised representation</span><span><i style="background:var(--s-alloc);opacity:.55"></i>Best attainable representation</span></div>
+  <details><summary>The <span id="n-excl">76</span> elections examined but not evaluated, and why</summary>
+    <div class="tablewrap"><table id="excl"><thead><tr><th>Country</th><th class="num">Election</th><th>Regime</th><th>Reason</th></tr></thead><tbody></tbody></table></div>
+  </details>
+</div></main>
+<footer class="site"><div class="wrap">
+  Data: CSES, PPEG, ParlGov, V-Party, Manifesto Project, Bochsler, Hänni and Grofman, Bormann and Golder, International IDEA — see <a href="about.html#sources">sources</a>. Aggregate statistics only; no individual survey records. Version v74 data, November 2026.
+</div></footer>
+<div id="tip" role="tooltip"></div>
+<script src="assets/atlas.js"></script>
+</body></html>
