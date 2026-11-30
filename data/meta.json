@@ -232,5 +232,10 @@
   },
   "certified_elections": 146,
   "note": "Unavailable or uncertified complementary optima are null, with reasons"
+ },
+ "grid": {
+  "inverse_power": "rho=(c^(1-eta)+W*((1+c)^(1-eta)-c^(1-eta)))^(1/(1-eta))-c",
+  "inverse_log": "rho=c*exp(W*log((1+c)/c))-c",
+  "inverse_domain": "Do not clamp W: for a power inverse the base must be strictly positive. W outside [0,1] is outside the original represented-share utility range; for eta>1 the formal inverse also has a finite utility ceiling."
  }
 }

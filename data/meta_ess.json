@@ -1,0 +1,92 @@
+{
+ "ess": {
+  "source": "ESS",
+  "warning": "single-party optima occur in 45 of the 196 ESS contexts (23.0%), against 6 of the 162 CSES elections (3.7%), and the mapping of parties to reconstructed affinities and the difference between surveys are the sources of divergence, so that country patterns are a reconstruction, not main-text estimates.",
+  "entry_rules": {
+   "coverage": 0.8,
+   "minimum_support": 100,
+   "universe": "Offered profile-complete PPEG parties; anchored partisans; sitting cabinet then exclude EC",
+   "reference_mapping": "a23_no_hostility"
+  },
+  "counts": {
+   "examined_contexts": 271,
+   "retained_contexts": 196,
+   "cabinets": 146,
+   "countries": 29,
+   "anchored_partisans": 142833,
+   "excluded_contexts": 75
+  },
+  "tab_esscomp": [
+   {
+    "comparison": "A-B",
+    "elections": 56,
+    "largest_party_agreement": 0.9285714285714286,
+    "largest_party_agreement_strict": 0.8928571428571429,
+    "type_agreement": 0.9642857142857143,
+    "type_agreement_strict": 0.9642857142857143,
+    "mean_overlap": 0.915216376594404,
+    "mean_overlap_strict": 0.915216376594404,
+    "multiple_or_tied_optimum_share": 0.07142857142857142,
+    "spearman_loss": 0.9276828434723171,
+    "pearson_loss": 0.9486322253627677,
+    "represented_electorate_cells": 338,
+    "spearman_represented": 1,
+    "pearson_represented": 1,
+    "mean_loss_gap": 0.004369976176505928
+   },
+   {
+    "comparison": "B-C",
+    "elections": 56,
+    "largest_party_agreement": 0.8571428571428571,
+    "largest_party_agreement_strict": 0.8392857142857143,
+    "type_agreement": 0.8214285714285714,
+    "type_agreement_strict": 0.8214285714285714,
+    "mean_overlap": 0.7714691908912195,
+    "mean_overlap_strict": 0.7714691908912195,
+    "multiple_or_tied_optimum_share": 0.05357142857142857,
+    "spearman_loss": 0.7100967331226979,
+    "pearson_loss": 0.658915740118833,
+    "represented_electorate_cells": 338,
+    "spearman_represented": 0.8004272860374333,
+    "pearson_represented": 0.8222773149191138,
+    "mean_loss_gap": -0.02153651778529146
+   },
+   {
+    "comparison": "C-D",
+    "elections": 56,
+    "largest_party_agreement": 0.8214285714285714,
+    "largest_party_agreement_strict": 0.7857142857142857,
+    "type_agreement": 0.8035714285714286,
+    "type_agreement_strict": 0.8035714285714286,
+    "mean_overlap": 0.8033594770039844,
+    "mean_overlap_strict": 0.8033594770039844,
+    "multiple_or_tied_optimum_share": 0.03571428571428571,
+    "spearman_loss": 0.7240643277160419,
+    "pearson_loss": 0.6647446396753934,
+    "represented_electorate_cells": 315,
+    "spearman_represented": 0.9999919369857889,
+    "pearson_represented": 0.9999999999999998,
+    "mean_loss_gap": 0.007230184192111089
+   },
+   {
+    "comparison": "A-D",
+    "elections": 56,
+    "largest_party_agreement": 0.7321428571428571,
+    "largest_party_agreement_strict": 0.6607142857142857,
+    "type_agreement": 0.7678571428571429,
+    "type_agreement_strict": 0.7678571428571429,
+    "mean_overlap": 0.6884122666718563,
+    "mean_overlap_strict": 0.6884122666718563,
+    "multiple_or_tied_optimum_share": 0.07142857142857142,
+    "spearman_loss": 0.6742087649903323,
+    "pearson_loss": 0.70686107475278,
+    "represented_electorate_cells": 315,
+    "spearman_represented": 0.8041408584505951,
+    "pearson_represented": 0.8226701183924771,
+    "mean_loss_gap": -0.009936357416674443
+   }
+  ],
+  "no_cross_source_ranking": true
+ },
+ "eta": 0.7361451849485136
+}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="assets/style.css?v=16">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="assets/style.css?v=20">
 <title>About · Atlas of executive representation</title>
 </head><body data-page="about">
 <header class="site"><div class="wrap">
@@ -17,6 +17,12 @@
 <p>The <strong>optimal executive</strong> is the allocation of the actual number of partisan posts among the rated parties that maximises the sum of citizens' utilities.</p>
 <p><strong>Governance costs.</strong> Sharing power may carry net costs or benefits common to all citizens, modelled as κ times the dispersion of the executive between parties whose electorates do not value each other. The paper bounds κ above at 0.177. Each election page shows the optimal executive at the bounds of κ estimated in the paper.</p>
 
+<h2>Curvature and governance costs</h2>
+<p>Two sliders at the top of each election page set the curvature of utility η, from −0.5 to 2 (the shaded band is the 95% set estimated in the paper, 0.52 to 0.93), and the net governance costs κ, from −0.2 to 1 (the shaded band is the 90% interval of the paper, −0.14 to 0.18; 0.87 is its sensitivity bound). They govern the whole page: the decomposition of representation and the optimal executive are recomputed exactly for every value, from certified envelopes of all integer allocations of the posts; no value is interpolated. With κ ≠ 0, the allocation loss is measured against the optimal executive at that κ, and a governance loss (or gain, for κ &lt; 0) measures what governance costs take from (or add to) the best executive. The page address records the values, so that a configuration can be shared. Ranks are given at the paper estimate, η = 0.74 and κ = 0.</p>
+
+<h2>The ESS module</h2>
+<p>The atlas also shows the 196 contexts of the paper's normative ESS module (Appendix J): a country, a survey round and the cabinet in office during fieldwork, in 29 countries. In the ESS, respondents declare their closest party but do not rate the others; affinities for the other parties are reconstructed from the parties' profiles. Absolute levels of representation are therefore not identified, and ESS pages show only the allocation of posts, in relative affinities. ESS and CSES results are never pooled in a list, a ranking or an average; where both surveys observe the same executive, the two pages link to each other.</p>
+
 <h2>How to read an election page</h2>
 <ul>
 <li><strong>Actual and optimal executives</strong>: shares of first preferences, votes, seats and posts in the actual and the optimal executive. The reference is the optimal executive in relative affinities; the menu also shows it at other values of the curvature, with the actual number of parties, with respondents reweighted by recalled vote, and in absolute affinities, with and without governance costs. The table of posts by party opens below the chart.</li>
@@ -32,6 +38,7 @@
 <h2 id="sources">Sources</h2>
 <ul>
 <li>The Comparative Study of Electoral Systems (<a href="https://cses.org">www.cses.org</a>). CSES Integrated Module Dataset (IMD), release of February 27, 2024; CSES Module 6 Second Advance Release, December 16, 2025.</li>
+<li>European Social Survey ERIC (ESS ERIC). European Social Survey, rounds 1 to 11 (<a href="https://www.europeansocialsurvey.org">www.europeansocialsurvey.org</a>). Used for the reconstructed ESS module only.</li>
 <li>Krause, W., R. Döring and J. Stoppe (2025). Parties, Parliaments and Elections in Government (PPEG), version 2025v1. doi:10.7910/DVN/5OAH7P.</li>
 <li>Döring, H. and P. Manow. Parliaments and Governments Database (ParlGov), <a href="https://www.parlgov.org">parlgov.org</a>.</li>
 <li>Lindberg, S. I. et al. (2022). Varieties of Party Identity and Organization (V-Party) Dataset V2. doi:10.23696/vpartydsv2.</li>
@@ -48,8 +55,8 @@
 <p>Contact: <a href="mailto:simon.varaine@sciencespo-grenoble.fr">simon.varaine@sciencespo-grenoble.fr</a></p>
 </div></main>
 <footer class="site"><div class="wrap">
-  Data: CSES, PPEG, ParlGov, V-Party, Manifesto Project, Bochsler, Hänni and Grofman, Bormann and Golder, International IDEA — see <a href="about.html#sources">sources</a>. Aggregate statistics only; no individual survey records. Version v74 data, November 2026.
+  Data: CSES, ESS, PPEG, ParlGov, V-Party, Manifesto Project, Bochsler, Hänni and Grofman, Bormann and Golder, International IDEA — see <a href="about.html#sources">sources</a>. Aggregate statistics only; no individual survey records. Version v74 data, November 2026.
 </div></footer>
 <div id="tip" role="tooltip"></div>
-<script src="assets/atlas.js?v=16"></script>
+<script src="assets/atlas.js?v=20"></script>
 </body></html>
