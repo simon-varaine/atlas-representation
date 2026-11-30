@@ -72,8 +72,8 @@
 
     const MEASURES = {
       loss_abs: { label: "Allocation loss", tip: "Allocation loss", kind: "loss", rank: "rank_abs", col: "var(--s-alloc)" },
-      conflict: { label: "Conflict loss", tip: "Conflict loss", kind: "loss", col: "var(--s-conflict)" },
       supply: { label: "Supply loss", tip: "Supply loss", kind: "loss", col: "var(--s-supply)" },
+      conflict: { label: "Conflict loss", tip: "Conflict loss", kind: "loss", col: "var(--s-conflict)" },
       realised: { label: "Realised representation", tip: "Realised representation", kind: "level", col: "var(--s-realised)" },
     };
     const state = { q: "", regime: "all", sort: "country", dir: 1, iso: null, m: "loss_abs" };
@@ -104,8 +104,8 @@
         const rk = M.rank && r[M.rank] ? `<br>Rank ${r[M.rank]} of 146 (1 = largest loss)` : (M.rank && !r.main_sample ? "<br>Pure presidential election, not ranked" : "");
         tipOn(bar, `${M.tip}: <b>${fmt(v)}</b>${rk}`);
         const g = el("div", { class: "minigauge" },
-          ...[[r.realised, "var(--s-realised)"], [r.loss_abs, "var(--s-alloc)"], [r.conflict, "var(--s-conflict)"], [r.supply, "var(--s-supply)"]].map(([v, c]) => el("span", { style: `width:${100 * Math.max(0, v || 0)}%;background:${c}` })));
-        tipOn(g, `Realised representation: <b>${fmt(r.realised, 2)}</b><br>Allocation loss: ${fmt(r.loss_abs)}<br>Conflict loss: ${fmt(r.conflict)}<br>Supply loss: ${fmt(r.supply)}`);
+          ...[[r.realised, "var(--s-realised)"], [r.loss_abs, "var(--s-alloc)"], [r.supply, "var(--s-supply)"], [r.conflict, "var(--s-conflict)"]].map(([v, c]) => el("span", { style: `width:${100 * Math.max(0, v || 0)}%;background:${c}` })));
+        tipOn(g, `Realised representation: <b>${fmt(r.realised, 2)}</b><br>Allocation loss: ${fmt(r.loss_abs)}<br>Supply loss: ${fmt(r.supply)}<br>Conflict loss: ${fmt(r.conflict)}`);
         const tr = el("tr", { class: "link", onclick: () => { location.href = href; } },
           el("td", null, el("a", { href }, r.country)),
           el("td", { class: "num" }, fmtDate(r.election_date)),
@@ -297,8 +297,8 @@
       if (basis === "rel" && !isRef(etaSel)) { etaSel = etas.find(isRef); etaSeg.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String(isRef(etas[i])))); }
       basisDesc.textContent = BASES[basis].desc;
       unitNote.replaceChildren(
-        el("strong", null, BASES[basis].anchor), " Each figure is a certainty equivalent: the represented share which, enjoyed equally by all citizens, would yield the same total welfare. The losses are the differences between successive levels.",
-        ...(basis === "abs" ? [" Absolute affinities reflect both party evaluations and respondents' use of the rating scale: compare across countries with care, especially the supply loss."] : [" Each citizen's most valued party is her reference, so the supply of parties is not assessed. Where some citizens' most valued party lies outside the parties covered, a small grey remainder closes the bar."]));
+        el("strong", null, BASES[basis].anchor), " Each figure is a certainty equivalent: the represented share which, enjoyed equally by all citizens, would yield the same total welfare. Realised representation and the three losses add up to 1.",
+        ...(basis === "abs" ? [" Absolute affinities reflect both party evaluations and respondents' use of the rating scale: compare across countries with care, especially the supply loss."] : [" Each citizen's most valued party is her reference, so the supply of parties is not assessed. Where some citizens' most valued party lies outside the parties covered, a thin remainder appears before the conflict loss."]));
       const L = levels();
       tiles.replaceChildren(); gaugeInner.replaceChildren(); cmpLine.replaceChildren();
       if (basis === "abs") {
@@ -316,14 +316,14 @@
       tiles.append(
         stat("Realised representation", fmt(L.real, 2), "with the actual executive"),
         stat("Allocation loss", fmt(nz(L.best - L.real), 3), L.rank ? `rank ${L.rank} of 146 (1 = largest)` : "the actual executive falls short of the optimal one"),
-        stat("Conflict loss", fmt(nz(L.pot - L.best), 3), "citizens must share one executive"),
-        ...(basis === "abs" ? [stat("Supply loss", fmt(nz(1 - L.pot), 3), "no party on offer fully represents citizens")] : []));
+        ...(basis === "abs" ? [stat("Supply loss", fmt(nz(1 - L.pot), 3), "no party on offer fully represents citizens")] : []),
+        stat("Conflict loss", fmt(nz(L.pot - L.best), 3), "citizens must share one executive"));
       tiles.className = basis === "abs" ? "grid4" : "grid3";
       const segs = [
         ["Realised representation", L.real, "var(--s-realised)"],
         ["Allocation loss", L.best - L.real, "var(--s-alloc)"],
-        ["Conflict loss", L.pot - L.best, "var(--s-conflict)"],
         [basis === "abs" ? "Supply loss" : "Most valued party outside the parties covered", 1 - L.pot, "var(--s-supply)"],
+        ["Conflict loss", L.pot - L.best, "var(--s-conflict)"],
       ];
       const bar = el("div", { class: "bar" });
       for (const [lab, v, col] of segs) {
@@ -333,7 +333,7 @@
         bar.append(s);
       }
       gaugeInner.append(bar, el("div", { class: "scale" }, ...[0, 0.25, 0.5, 0.75, 1].map((x) => el("span", null, x.toFixed(2)))),
-        el("div", { class: "legend" }, ...segs.filter(([lab]) => basis === "abs" || lab !== segs[3][0]).map(([lab, v, col]) => el("span", null, el("i", { style: `background:${col}` }), `${lab} ${fmt(Math.max(0, v), lab.endsWith("loss") ? 3 : 2)}`))));
+        el("div", { class: "legend" }, ...segs.filter(([lab]) => basis === "abs" || lab !== segs[2][0]).map(([lab, v, col]) => el("span", null, el("i", { style: `background:${col}` }), `${lab} ${fmt(Math.max(0, v), lab.endsWith("loss") ? 3 : 2)}`))));
     }
     const gaugeBox = el("div", { class: "card", style: "margin-top:18px" },
       el("div", { class: "gaugehead" }, el("strong", null, "From full representation to the executive actually formed")),
