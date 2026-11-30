@@ -234,3 +234,5 @@ tr.nonepart th.row { font-style: italic; color: var(--ink-2); }
 .srcbar { margin: 20px 0 0; }
 .srcbar .seg button { font-size: 14px; padding: 8px 14px; }
 #esswarn { margin-top: 12px; }
+.ticks .tick.first { transform: none; }
+.ticks .tick.last { transform: translateX(-100%); }

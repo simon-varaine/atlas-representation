@@ -269,7 +269,7 @@
     let iEta = Math.max(0, etas.findIndex((e) => near(e, ETA_REF)));
     let kappa = 0;
     if (qs.get("eta") !== null && etas.length) { const v = +qs.get("eta"); let b = 0; etas.forEach((e, i) => { if (Math.abs(e - v) < Math.abs(etas[b] - v)) b = i; }); iEta = b; }
-    if (qs.get("kappa") !== null) kappa = Math.max(-0.2, Math.min(1, +qs.get("kappa") || 0));
+    if (qs.get("kappa") !== null) kappa = Math.max(kap.lower_5th, Math.min(kap.upper_95th, +qs.get("kappa") || 0));
     const eta = () => etas[iEta] ?? ETA_REF;
     const atRef = () => near(eta(), ETA_REF) && kappa === 0;
     const rowOf = (rows) => rows ? rows.find((r) => near(r.e, eta())) : null;
@@ -332,26 +332,25 @@
         cx.respondents_rounded_to_ten ? el("span", { class: "badge" }, "≈ " + cx.respondents_rounded_to_ten.toLocaleString("en-GB") + (isESS ? " partisans" : " respondents")) : null),
       crossLinks.length ? el("p", { class: "xlinks" }, ...crossLinks) : null,
       isESS ? el("div", { class: "warnbox" }, el("strong", null, "Reconstructed affinities. "),
-        "In the ESS, affinities for parties other than a respondent's closest party are reconstructed from the parties' profiles, not declared, and absolute levels of representation are not identified. These pages are the warned online appendix of the paper (Appendix J): " + md.warning.charAt(0).toUpperCase() + md.warning.slice(1)) : null);
+        "In the ESS, affinities for parties other than a respondent's closest party are reconstructed from the parties' profiles, not declared, and absolute levels of representation are not identified. They are published with a warning: " + md.warning.charAt(0).toUpperCase() + md.warning.slice(1)) : null);
 
     // ---------- controls: eta and kappa sliders ----------
     const ctl = el("div", { class: "paramsbar" });
     let redraw = () => {};
     if (etas.length) {
       const etaIn = el("input", { type: "range", min: 0, max: etas.length - 1, step: 1, value: iEta, "aria-label": "Curvature η" });
-      const kapIn = el("input", { type: "range", min: -0.2, max: 1, step: 0.005, value: kappa, "aria-label": "Net governance costs κ" });
+      const kapIn = el("input", { type: "range", min: kap.lower_5th, max: kap.upper_95th, step: 0.002, value: kappa, "aria-label": "Net governance costs κ" });
       const etaVal = el("output", { class: "pval" }), kapVal = el("output", { class: "pval" });
       const pos = (i) => (100 * i / (etas.length - 1));
       const iOf = (v) => { let b = 0; etas.forEach((e, i) => { if (Math.abs(e - v) < Math.abs(etas[b] - v)) b = i; }); return b; };
-      const kpos = (v) => (100 * (v + 0.2) / 1.2);
+      const kpos = (v) => (100 * (v - kap.lower_5th) / (kap.upper_95th - kap.lower_5th));
       const etaTicks = el("div", { class: "ticks" },
         el("span", { class: "band", style: `left:${pos(iOf(0.52))}%;width:${pos(iOf(0.93)) - pos(iOf(0.52))}%` }),
         ...[[0.52, "0.52"], [ETA_REF, "0.74"], [0.93, "0.93"], [-0.5, "−0.5"], [0, "0"], [1.5, "1.5"], [2, "2"]].map(([v, t]) =>
-          el("span", { class: "tick" + (v === ETA_REF ? " main" : ""), style: `left:${pos(iOf(v))}%` }, t)));
+          el("span", { class: "tick" + (v === ETA_REF ? " main" : "") + (pos(iOf(v)) < 1 ? " first" : pos(iOf(v)) > 99 ? " last" : ""), style: `left:${pos(iOf(v))}%` }, t)));
       const kapTicks = el("div", { class: "ticks" },
-        el("span", { class: "band", style: `left:${kpos(kap.lower_5th)}%;width:${kpos(kap.upper_95th) - kpos(kap.lower_5th)}%` }),
-        ...[[kap.lower_5th, kap.lower_5th.toFixed(2).replace("-", "−")], [0, "0"], [kap.upper_95th, kap.upper_95th.toFixed(2)], [kap.sensitivity_bound, kap.sensitivity_bound.toFixed(2)], [1, "1"]].map(([v, t]) =>
-          el("span", { class: "tick" + (v === 0 ? " main" : ""), style: `left:${kpos(v)}%` }, t)));
+        ...[[kap.lower_5th, kap.lower_5th.toFixed(2).replace("-", "−") + " (net benefits)"], [0, "0"], [kap.upper_95th, kap.upper_95th.toFixed(2) + " (net costs)"]].map(([v, t]) =>
+          el("span", { class: "tick" + (v === 0 ? " main" : "") + (kpos(v) < 1 ? " first" : kpos(v) > 99 ? " last" : ""), style: `left:${kpos(v)}%` }, t)));
       const reset = el("button", { type: "button", class: "chipbtn" }, "Paper estimate: η = 0.74, κ = 0");
       const show = () => {
         etaVal.textContent = "η = " + (near(eta(), ETA_REF) ? "0.736" : eta().toFixed(2));
@@ -361,14 +360,14 @@
       etaIn.addEventListener("input", () => { iEta = +etaIn.value; show(); redraw(); syncURL(); });
       kapIn.addEventListener("input", () => {
         let v = +kapIn.value;
-        for (const s of [0, kap.lower_5th, kap.upper_95th, kap.sensitivity_bound]) if (Math.abs(v - s) < 0.006) v = s;
+        for (const s of [0, kap.lower_5th, kap.upper_95th]) if (Math.abs(v - s) < 0.004) v = s;
         kappa = Math.abs(v) < 1e-12 ? 0 : v; show(); redraw(); syncURL();
       });
       reset.addEventListener("click", () => { iEta = iOf(ETA_REF); kappa = 0; etaIn.value = iEta; kapIn.value = 0; show(); redraw(); syncURL(); });
       show();
       ctl.append(
         el("div", { class: "pgroup" }, el("div", { class: "plabel" }, el("strong", null, "Curvature of utility "), etaVal, el("span", { class: "note" }, " shaded: 95% set")), etaIn, etaTicks),
-        el("div", { class: "pgroup" }, el("div", { class: "plabel" }, el("strong", null, "Net governance costs "), kapVal, el("span", { class: "note" }, " shaded: 90% interval")), kapIn, kapTicks),
+        el("div", { class: "pgroup" }, el("div", { class: "plabel" }, el("strong", null, "Net governance costs "), kapVal, el("span", { class: "note" }, " within the 90% interval")), kapIn, kapTicks),
         el("div", { class: "preset" }, reset));
     }
 
@@ -427,7 +426,7 @@
         el("p", { class: "note", style: "margin:6px 0 0" }, "How much representation citizens obtain from the executive actually formed, and why it is not higher. Absolute affinities: they account for how highly citizens rate the parties on offer."),
         tiles, gaugeInner, cmpLine,
         el("p", { class: "note", style: "margin:10px 0 0" }, el("strong", null, "1 = the whole executive held by a party the citizen rates 10/10. "),
-          "Each figure is a certainty equivalent: the represented share which, enjoyed equally by all citizens, would yield the same total welfare. The parts add up to 1. With governance costs (κ ≠ 0), the allocation loss is measured against the optimal executive at that κ, and the governance loss is what governance costs take from the best executive. Absolute affinities reflect both party evaluations and respondents' use of the rating scale: compare across countries with care, especially the supply loss."));
+          "Each figure is a certainty equivalent: the represented share which, enjoyed equally by all citizens, would yield the same total welfare. The parts add up to 1, or to 1 plus the governance gain when sharing power has net benefits (κ < 0). With governance costs (κ ≠ 0), the allocation loss is measured against the optimal executive at that κ, and the governance loss is what governance costs take from the best executive. Absolute affinities reflect both party evaluations and respondents' use of the rating scale: compare across countries with care, especially the supply loss."));
     }
 
     // ---------- actual and optimal executives (relative affinities) ----------
