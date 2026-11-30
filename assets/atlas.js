@@ -71,11 +71,10 @@
     $("#span").textContent = Math.min(...years) + "–" + Math.max(...years);
 
     const MEASURES = {
-      loss_abs: { label: "Allocation loss", tip: "Allocation loss (absolute affinities)", kind: "loss", rank: "rank_abs", nopt: "n_opt_rel" },
-      loss: { label: "Allocation loss, relative affinities (Section 6)", tip: "Allocation loss (relative affinities, Section 6 of the paper)", kind: "loss", rank: "rank", nopt: "n_opt_rel" },
-      conflict: { label: "Conflict loss", tip: "Conflict loss (absolute affinities)", kind: "loss", nopt: "n_opt_rel" },
-      realised: { label: "Realised representation", tip: "Realised representation (absolute affinities)", kind: "level", nopt: "n_opt_rel" },
-      potential: { label: "Supply potential", tip: "Supply potential (absolute affinities)", kind: "level", nopt: "n_opt_rel" },
+      loss_abs: { label: "Allocation loss", tip: "Allocation loss", kind: "loss", rank: "rank_abs", col: "var(--s-alloc)" },
+      conflict: { label: "Conflict loss", tip: "Conflict loss", kind: "loss", col: "var(--s-conflict)" },
+      supply: { label: "Supply loss", tip: "Supply loss", kind: "loss", col: "var(--s-supply)" },
+      realised: { label: "Realised representation", tip: "Realised representation", kind: "level", col: "var(--s-realised)" },
     };
     const state = { q: "", regime: "all", sort: "country", dir: 1, iso: null, m: "loss_abs" };
     const tbody = $("#tbl tbody");
@@ -84,7 +83,7 @@
     function render() {
       const M = MEASURES[state.m];
       const mx = Math.max(...kept.map((r) => val(r) || 0));
-      $("#mhead").textContent = (M.kind === "loss" ? (state.m === "loss" ? "Loss (rel.)" : state.m === "conflict" ? "Conflict" : "Loss") : state.m === "realised" ? "Realised" : "Potential") + " ↕";
+      $("#mhead").textContent = { loss_abs: "Allocation", conflict: "Conflict", supply: "Supply", realised: "Realised" }[state.m] + " ↕";
       let rows = kept.filter((r) =>
         (state.regime === "all" || r.regime === state.regime) &&
         (!state.iso || r.isonum === state.iso) &&
@@ -101,18 +100,17 @@
       for (const r of rows) {
         const href = "election.html?id=" + encodeURIComponent(r.id);
         const v = val(r);
-        const bar = el("div", { class: "minibar" }, el("span", { style: `width:${100 * (v || 0) / mx}%` }));
+        const bar = el("div", { class: "minibar" }, el("span", { style: `width:${100 * (v || 0) / mx}%;background:${M.col}` }));
         const rk = M.rank && r[M.rank] ? `<br>Rank ${r[M.rank]} of 146 (1 = largest loss)` : (M.rank && !r.main_sample ? "<br>Pure presidential election, not ranked" : "");
         tipOn(bar, `${M.tip}: <b>${fmt(v)}</b>${rk}`);
         const g = el("div", { class: "minigauge" },
-          el("div", { class: "best", style: `width:${100 * (r.best || 0)}%` }),
-          el("div", { class: "real", style: `width:${100 * (r.realised || 0)}%` }));
-        tipOn(g, `Absolute affinities, certainty equivalents<br>Realised: <b>${fmt(r.realised, 2)}</b><br>Best attainable: <b>${fmt(r.best, 2)}</b><br>Supply potential: ${fmt(r.potential, 2)}`);
+          ...[[r.realised, "var(--s-realised)"], [r.loss_abs, "var(--s-alloc)"], [r.conflict, "var(--s-conflict)"], [r.supply, "var(--s-supply)"]].map(([v, c]) => el("span", { style: `width:${100 * Math.max(0, v || 0)}%;background:${c}` })));
+        tipOn(g, `Realised representation: <b>${fmt(r.realised, 2)}</b><br>Allocation loss: ${fmt(r.loss_abs)}<br>Conflict loss: ${fmt(r.conflict)}<br>Supply loss: ${fmt(r.supply)}`);
         const tr = el("tr", { class: "link", onclick: () => { location.href = href; } },
           el("td", null, el("a", { href }, r.country)),
           el("td", { class: "num" }, fmtDate(r.election_date)),
           el("td", null, regimeLabel[r.regime] || "–"),
-          el("td", { class: "num" }, (r.n_actual ?? "–") + " → " + (r[M.nopt] ?? "–")),
+          el("td", { class: "num" }, (r.n_actual ?? "–") + " → " + (r.n_opt_rel ?? "–")),
           el("td", { class: "num" }, fmt(v, M.kind === "level" ? 2 : 3)),
           el("td", null, bar),
           el("td", null, g));
@@ -166,11 +164,11 @@
         const M = MEASURES[state.m];
         const mean = (rows) => { const a = rows.map(val).filter((x) => x !== null && x !== undefined); return a.length ? a.reduce((s, x) => s + x, 0) / a.length : null; };
         const ms = covered.map(([, rows]) => mean(rows)).filter((x) => x !== null);
-        const lo = M.kind === "loss" ? 0 : Math.floor(Math.min(...ms) * 10) / 10;
-        const hi = M.kind === "loss" ? Math.ceil(Math.max(...ms) * 100) / 100 : Math.ceil(Math.max(...ms) * 10) / 10;
-        $("#lo").textContent = M.kind === "loss" ? "0" : lo.toFixed(1);
-        $("#hi").textContent = M.kind === "loss" ? hi.toFixed(2) : hi.toFixed(1);
-        $("#maptitle").textContent = `Country mean of ${M.tip.charAt(0).toLowerCase() + M.tip.slice(1)}. Click a country to list its elections.`;
+        const lo = Math.floor(Math.min(...ms) * 20) / 20;
+        const hi = Math.ceil(Math.max(...ms) * 20) / 20;
+        $("#lo").textContent = lo.toFixed(2);
+        $("#hi").textContent = hi.toFixed(2);
+        $("#maptitle").textContent = `Country mean of the ${M.tip.toLowerCase()}. Click a country to list its elections.`;
         for (const [p, rows] of covered) {
           const m = mean(rows);
           const t = m === null ? 0 : Math.max(0, Math.min(1, (m - lo) / (hi - lo)));
@@ -281,20 +279,22 @@
     const etaNote = el("span", { class: "note" });
     function levels() {
       if (basis === "rel") {
-        if (!chn) return { na: md.regime === "presidential" ? "Levels in relative affinities are reported for parliamentary and semi-presidential elections; the allocation loss is " + fmt(rl.certainty_equivalent_loss) + "." : "Levels in relative affinities are unavailable for this election; the allocation loss is " + fmt(rl.certainty_equivalent_loss) + "." };
-        return { real: chn.ce_actual, best: chn.ce_optimum, pot: 1, rank: md.main_sample ? rl.main_sample_rank : null };
+        const lr = rl.levels_relative || (chn ? { ce_actual: chn.ce_actual, ce_optimum: chn.ce_optimum, potential_relative: 1 } : null);
+        if (!lr) return { na: "Levels in relative affinities are unavailable for this election; the allocation loss is " + fmt(rl.certainty_equivalent_loss) + "." };
+        return { real: lr.ce_actual, best: lr.ce_optimum, pot: lr.potential_relative ?? 1, rank: md.main_sample ? rl.main_sample_rank : null };
       }
       const g = d.gauges_absolute.find((x) => x.eta === etaSel);
       if (!g || !g.optimum_available) return { na: (g && g.unavailable_reason) || "Unavailable." };
       return { real: lv(g, "realised_representation"), best: lv(g, "best_attainable_representation"), pot: lv(g, "supply_potential"), rank: isRef(etaSel) && md.main_sample ? row.rank_abs : null };
     }
+    const nz = (v) => (Math.abs(v) < 5e-7 ? 0 : v);
     function drawLevels() {
       etaSeg.hidden = basis === "rel";
       etaNote.textContent = basis === "rel" ? "η = 0.74 (estimate)" : "";
       basisDesc.textContent = BASES[basis].desc;
       unitNote.replaceChildren(
         el("strong", null, BASES[basis].anchor), " Each figure is a certainty equivalent: the represented share which, enjoyed equally by all citizens, would yield the same total welfare. The losses are the differences between successive levels.",
-        ...(basis === "abs" ? [" Absolute affinities reflect both party evaluations and respondents' use of the rating scale: compare across countries with care, especially the supply potential."] : [" By construction, the supply loss is zero: each citizen's most valued party is her reference. Respondents whose highest score is zero are set aside."]));
+        ...(basis === "abs" ? [" Absolute affinities reflect both party evaluations and respondents' use of the rating scale: compare across countries with care, especially the supply loss."] : [" Each citizen's most valued party is her reference, so the supply loss only arises when that party lies outside the parties covered."]));
       const L = levels();
       tiles.replaceChildren(); gaugeInner.replaceChildren(); cmpLine.replaceChildren();
       if (basis === "abs") {
@@ -304,16 +304,16 @@
           const show = el("button", { type: "button", class: "linkbtn" }, "Show it below");
           show.addEventListener("click", () => { sel.value = ka; drawAlloc(); drawPipe(); $("#execs").scrollIntoView({ behavior: "smooth", block: "start" }); });
           cmpLine.append(df.moved === 0
-            ? "The best attainable executive is the same in absolute and in relative affinities: it is the optimal executive shown below."
-            : `The best attainable executive in absolute affinities differs from the relative optimum shown below by ${df.moved} post${df.moved > 1 ? "s" : ""} (${df.ch.join(", ")}). `, ...(df.moved === 0 ? [] : [show]));
+            ? "The optimal executive is the same in absolute and in relative affinities: it is the one shown below."
+            : `The optimal executive in absolute affinities differs from the relative optimum shown below by ${df.moved} post${df.moved > 1 ? "s" : ""} (${df.ch.join(", ")}). `, ...(df.moved === 0 ? [] : [show]));
         }
       }
       if (L.na) { gaugeInner.append(el("p", { class: "note" }, L.na)); return; }
       tiles.append(
-        stat("Realised representation", fmt(L.real, 2), "the actual executive"),
-        stat("Allocation loss", fmt(L.best - L.real, 3), L.rank ? `rank ${L.rank} of 146 (1 = largest)` : "best attainable − realised"),
-        stat("Best attainable", fmt(L.best, 2), "optimal executive, κ = 0"),
-        stat("Supply potential", basis === "rel" ? "1" : fmt(L.pot, 2), basis === "rel" ? "reference, by construction" : "each citizen governed by her best party"));
+        stat("Realised representation", fmt(L.real, 2), "with the actual executive"),
+        stat("Allocation loss", fmt(nz(L.best - L.real), 3), L.rank ? `rank ${L.rank} of 146 (1 = largest)` : "the actual executive falls short of the optimal one"),
+        stat("Conflict loss", fmt(nz(L.pot - L.best), 3), "citizens must share one executive"),
+        stat("Supply loss", fmt(nz(1 - L.pot), 3), basis === "rel" ? "most valued party outside the parties covered" : "no party on offer fully represents citizens"));
       const segs = [
         ["Realised representation", L.real, "var(--s-realised)"],
         ["Allocation loss", L.best - L.real, "var(--s-alloc)"],
