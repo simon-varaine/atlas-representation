@@ -70,13 +70,14 @@
     const years = kept.map((r) => +year(r.election_date)).filter(Boolean);
     $("#span").textContent = Math.min(...years) + "–" + Math.max(...years);
 
-    const state = { q: "", regime: "all", sort: "country", dir: 1 };
+    const state = { q: "", regime: "all", sort: "country", dir: 1, iso: null };
     const tbody = $("#tbl tbody");
     const maxLoss = Math.max(...kept.map((r) => r.loss || 0));
 
     function render() {
       let rows = kept.filter((r) =>
         (state.regime === "all" || r.regime === state.regime) &&
+        (!state.iso || r.isonum === state.iso) &&
         (!state.q || (r.country + " " + year(r.election_date)).toLowerCase().includes(state.q)));
       const key = {
         country: (r) => r.country + r.election_date,
@@ -108,6 +109,63 @@
       }
       $("#count").textContent = rows.length + " of " + kept.length + " elections";
     }
+
+    // ---------- map ----------
+    const chip = $("#chip");
+    function selectCountry(iso, name, scroll) {
+      state.iso = (state.iso === iso) ? null : iso;
+      document.querySelectorAll("#map path.c").forEach((p) => p.classList.toggle("sel", p.dataset.iso === state.iso));
+      chip.hidden = !state.iso;
+      if (state.iso) chip.textContent = name;
+      render();
+      if (state.iso && scroll) {
+        const t = $(".controls").getBoundingClientRect().top;
+        if (t > window.innerHeight * 0.6 || t < 0) $(".controls").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+    chip.addEventListener("click", () => selectCountry(state.iso, "", false));
+    try {
+      const mp = await getJSON("data/map.json");
+      const by = {};
+      for (const r of kept) (by[r.isonum] = by[r.isonum] || []).push(r);
+      const means = Object.values(by).map((a) => a.reduce((s, r) => s + (r.loss || 0), 0) / a.length);
+      const hiL = Math.ceil(Math.max(...means) * 100) / 100;
+      $("#hi").textContent = hiL.toFixed(2); $("#lo").textContent = "0";
+      const NS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("viewBox", mp.world.join(" "));
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", "World map of the countries in the atlas, shaded by mean loss");
+      for (const c of mp.countries) {
+        const p = document.createElementNS(NS, "path");
+        p.setAttribute("d", c.d); p.setAttribute("class", "c");
+        const key = c.id || c.name;
+        const rows = by[key];
+        if (rows) {
+          const m = rows.reduce((s, r) => s + (r.loss || 0), 0) / rows.length;
+          const t = Math.min(1, m / hiL);
+          p.classList.add("has"); p.dataset.iso = key;
+          p.setAttribute("style", `fill:color-mix(in oklab, var(--heat-hi) ${(18 + 82 * t).toFixed(0)}%, var(--heat-lo))`);
+          p.setAttribute("tabindex", "0");
+          const name = rows[0].country;
+          const ys = rows.map((r) => +year(r.election_date)).sort((a, b) => a - b);
+          p.setAttribute("aria-label", `${name}: ${rows.length} elections, mean loss ${fmt(m)}`);
+          tipOn(p, `<b>${name}</b><br>${rows.length} election${rows.length > 1 ? "s" : ""}, ${ys[0]}${ys.length > 1 ? "–" + ys[ys.length - 1] : ""}<br>Mean loss: <b>${fmt(m)}</b>`);
+          p.addEventListener("click", () => selectCountry(key, name, true));
+          p.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectCountry(key, name, true); } });
+        }
+        svg.append(p);
+      }
+      // draw covered countries last so their outlines sit on top
+      svg.querySelectorAll("path.has").forEach((p) => svg.append(p));
+      $("#map").append(svg);
+      const views = { world: mp.world, europe: mp.europe };
+      document.querySelectorAll("#mapview button").forEach((b) => b.addEventListener("click", () => {
+        document.querySelectorAll("#mapview button").forEach((x) => x.setAttribute("aria-pressed", "false"));
+        b.setAttribute("aria-pressed", "true");
+        svg.setAttribute("viewBox", views[b.dataset.v].join(" "));
+      }));
+    } catch (e) { $(".mapcard").hidden = true; }
 
     $("#q").addEventListener("input", (e) => { state.q = e.target.value.trim().toLowerCase(); render(); });
     document.querySelectorAll("#regime button").forEach((b) => b.addEventListener("click", () => {

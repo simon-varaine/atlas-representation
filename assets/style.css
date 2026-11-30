@@ -150,3 +150,19 @@ details summary { cursor: pointer; color: var(--accent); margin: 10px 0; }
 .pcol.opt .plab { color: var(--accent); font-weight: 600; }
 .legend i.otherswatch { background: var(--mask); }
 @media (max-width: 600px) { .pipe { gap: 6px; } .pcol .stack { height: 220px; } .pcol .stack > div { font-size: 10px; } .pcol .plab { font-size: 11px; } }
+
+.mapcard { margin-top: 22px; padding: 12px 14px 10px; }
+.maphead { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.map svg { display: block; width: 100%; height: auto; aspect-ratio: 2.5; }
+.map path.c { fill: var(--surface-2); stroke: var(--rule); stroke-width: .5; vector-effect: non-scaling-stroke; }
+.map path.c.has { cursor: pointer; stroke: var(--surface); stroke-width: .8; }
+.map path.c.has:hover, .map path.c.has:focus { stroke: var(--ink); stroke-width: 1.4; outline: none; }
+.map path.c.sel { stroke: var(--ink); stroke-width: 2; }
+.map path.sphere { fill: none; }
+.maplegend { margin-top: 6px; align-items: center; }
+.maplegend .ramp { display: inline-flex; align-items: center; gap: 6px; }
+.maplegend i.grad { width: 120px; height: 10px; margin: 0; background: linear-gradient(90deg, color-mix(in oklab, var(--heat-hi) 18%, var(--heat-lo)), var(--heat-hi)); }
+.maplegend i.nodata { background: var(--surface-2); border: 1px solid var(--rule); }
+.maplegend .rlab { font-variant-numeric: tabular-nums; font-size: 12px; }
+.chip { font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--ink); background: var(--ink); color: var(--surface); cursor: pointer; }
+.chip::after { content: " ×"; }
