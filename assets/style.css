@@ -179,3 +179,6 @@ details summary { cursor: pointer; color: var(--accent); margin: 10px 0; }
 details.posts { margin-top: 14px; }
 details.posts summary { font-size: 14px; }
 [hidden] { display: none !important; }
+.cmpline { font-size: 13.5px; color: var(--ink-2); margin: 12px 0 0; padding: 8px 12px; background: var(--surface-2); border-radius: var(--radius); }
+.cmpline:empty { display: none; }
+.linkbtn { font: inherit; background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }

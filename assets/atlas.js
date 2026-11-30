@@ -71,11 +71,11 @@
     $("#span").textContent = Math.min(...years) + "–" + Math.max(...years);
 
     const MEASURES = {
-      loss_abs: { label: "Allocation loss", tip: "Allocation loss (absolute affinities)", kind: "loss", rank: "rank_abs", nopt: "n_opt" },
+      loss_abs: { label: "Allocation loss", tip: "Allocation loss (absolute affinities)", kind: "loss", rank: "rank_abs", nopt: "n_opt_rel" },
       loss: { label: "Allocation loss, relative affinities (Section 6)", tip: "Allocation loss (relative affinities, Section 6 of the paper)", kind: "loss", rank: "rank", nopt: "n_opt_rel" },
-      conflict: { label: "Conflict loss", tip: "Conflict loss (absolute affinities)", kind: "loss", nopt: "n_opt" },
-      realised: { label: "Realised representation", tip: "Realised representation (absolute affinities)", kind: "level", nopt: "n_opt" },
-      potential: { label: "Supply potential", tip: "Supply potential (absolute affinities)", kind: "level", nopt: "n_opt" },
+      conflict: { label: "Conflict loss", tip: "Conflict loss (absolute affinities)", kind: "loss", nopt: "n_opt_rel" },
+      realised: { label: "Realised representation", tip: "Realised representation (absolute affinities)", kind: "level", nopt: "n_opt_rel" },
+      potential: { label: "Supply potential", tip: "Supply potential (absolute affinities)", kind: "level", nopt: "n_opt_rel" },
     };
     const state = { q: "", regime: "all", sort: "country", dir: 1, iso: null, m: "loss_abs" };
     const tbody = $("#tbl tbody");
@@ -257,18 +257,27 @@
     const pressOnly = (seg, b) => { seg.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", "false")); b.setAttribute("aria-pressed", "true"); };
     for (const k of ["abs", "rel"]) {
       const b = el("button", { type: "button", "aria-pressed": String(k === basis) }, BASES[k].label);
-      b.addEventListener("click", () => { basis = k; pressOnly(basisSeg, b); syncOptimum(); drawLevels(); });
+      b.addEventListener("click", () => { basis = k; pressOnly(basisSeg, b); drawLevels(); });
       basisSeg.append(b);
     }
     for (const e of etas) {
       const b = el("button", { "aria-pressed": String(e === etaSel), type: "button" }, "η = " + (isRef(e) ? "0.74 (estimate)" : e.toFixed(2)));
-      b.addEventListener("click", () => { etaSel = e; pressOnly(etaSeg, b); syncOptimum(); drawLevels(); });
+      b.addEventListener("click", () => { etaSel = e; pressOnly(etaSeg, b); drawLevels(); });
       etaSeg.append(b);
     }
     const tiles = el("div", { class: "grid4" });
     const gaugeInner = el("div", { class: "gauge" });
     const basisDesc = el("p", { class: "note", style: "margin:8px 0 0" });
     const unitNote = el("p", { class: "note", style: "margin:10px 0 0" });
+    const cmpLine = el("p", { class: "cmpline" });
+    const PAIRS = { low: ["optimum_eta_low_posts", "absolute_optimum_eta_low_posts"], ref: ["optimum_posts", "absolute_optimum_posts"], high: ["optimum_eta_high_posts", "absolute_optimum_eta_high_posts"] };
+    const pairFor = (e) => PAIRS[isRef(e) ? "ref" : e < meta.eta ? "low" : "high"];
+    function optDiff(kr, ka) {
+      if (!P.some((p) => p[ka] !== null && p[ka] !== undefined) || !P.some((p) => p[kr] !== null && p[kr] !== undefined)) return null;
+      const ch = P.filter((p) => (p[kr] || 0) !== (p[ka] || 0)).map((p) => `${p.short_name || p.name} ${p[ka] || 0} instead of ${p[kr] || 0}`);
+      const moved = P.reduce((t, p) => t + Math.abs((p[kr] || 0) - (p[ka] || 0)), 0) / 2;
+      return { moved, ch };
+    }
     const etaNote = el("span", { class: "note" });
     function levels() {
       if (basis === "rel") {
@@ -287,7 +296,18 @@
         el("strong", null, BASES[basis].anchor), " Each figure is a certainty equivalent: the represented share which, enjoyed equally by all citizens, would yield the same total welfare. The losses are the differences between successive levels.",
         ...(basis === "abs" ? [" Absolute affinities reflect both party evaluations and respondents' use of the rating scale: compare across countries with care, especially the supply potential."] : [" By construction, the supply loss is zero: each citizen's most valued party is her reference. Respondents whose highest score is zero are set aside."]));
       const L = levels();
-      tiles.replaceChildren(); gaugeInner.replaceChildren();
+      tiles.replaceChildren(); gaugeInner.replaceChildren(); cmpLine.replaceChildren();
+      if (basis === "abs") {
+        const [kr, ka] = pairFor(etaSel);
+        const df = optDiff(kr, ka);
+        if (df) {
+          const show = el("button", { type: "button", class: "linkbtn" }, "Show it below");
+          show.addEventListener("click", () => { sel.value = ka; drawAlloc(); drawPipe(); $("#execs").scrollIntoView({ behavior: "smooth", block: "start" }); });
+          cmpLine.append(df.moved === 0
+            ? "The best attainable executive is the same in absolute and in relative affinities: it is the optimal executive shown below."
+            : `The best attainable executive in absolute affinities differs from the relative optimum shown below by ${df.moved} post${df.moved > 1 ? "s" : ""} (${df.ch.join(", ")}). `, ...(df.moved === 0 ? [] : [show]));
+        }
+      }
       if (L.na) { gaugeInner.append(el("p", { class: "note" }, L.na)); return; }
       tiles.append(
         stat("Realised representation", fmt(L.real, 2), "the actual executive"),
@@ -313,31 +333,32 @@
     const gaugeBox = el("div", { class: "card", style: "margin-top:18px" },
       el("div", { class: "gaugehead" }, el("strong", null, "From full representation to the executive actually formed"),
         el("div", { class: "gaugectl" }, basisSeg, etaSeg, etaNote)),
-      basisDesc, tiles, gaugeInner, unitNote);
+      basisDesc, tiles, gaugeInner, cmpLine, unitNote);
 
     // ---------- actual and optimal executives ----------
     const OPTS = [
-      ["Absolute affinities", [
-        ["absolute_optimum_posts", "η = 0.74, κ = 0 (reference)"],
-        ["absolute_optimum_eta_low_posts", "η = 0.52, κ = 0"],
-        ["absolute_optimum_eta_high_posts", "η = 0.93, κ = 0"],
-        ["optimum_kappa_lower_posts", `κ = ${kap.lower_5th.toFixed(2)} (net benefits of sharing)`],
-        ["optimum_kappa_upper_posts", `κ = ${kap.upper_95th.toFixed(2)} (upper bound on costs)`],
-        ["optimum_kappa_sensitivity_posts", `κ = ${kap.sensitivity_bound.toFixed(2)} (sensitivity bound)`]]],
       ["Relative affinities (Section 6)", [
         ["optimum_posts", "η = 0.74, κ = 0 (reference)"],
         ["optimum_eta_low_posts", "η = 0.52"],
         ["optimum_eta_high_posts", "η = 0.93"],
         ["fixed_party_count_optimum_posts", "With the actual number of parties"],
         ["declared_vote_reweighted_optimum_posts", "Respondents reweighted by recalled vote"]]],
+      ["Absolute affinities", [
+        ["absolute_optimum_posts", "η = 0.74, κ = 0", "optimum_posts"],
+        ["absolute_optimum_eta_low_posts", "η = 0.52, κ = 0", "optimum_eta_low_posts"],
+        ["absolute_optimum_eta_high_posts", "η = 0.93, κ = 0", "optimum_eta_high_posts"],
+        ["optimum_kappa_lower_posts", `κ = ${kap.lower_5th.toFixed(2).replace("-", "−")}, net benefits of sharing (Section 7)`],
+        ["optimum_kappa_upper_posts", `κ = ${kap.upper_95th.toFixed(2)}, upper bound on costs (Section 7)`],
+        ["optimum_kappa_sensitivity_posts", `κ = ${kap.sensitivity_bound.toFixed(2)}, sensitivity bound (Section 7)`]]],
     ];
     const has = (k) => P.some((p) => p[k] !== null && p[k] !== undefined);
+    const optLabel = (g, k, l, twin) => {
+      let t = (g.startsWith("Absolute") ? "Absolute · " : "Relative · ") + l;
+      if (twin) { const df = optDiff(twin, k); if (df && df.moved === 0) t += " (same as relative)"; }
+      return t;
+    };
     const sel = el("select", { "aria-label": "Optimal executive" },
-      ...OPTS.map(([g, os]) => el("optgroup", { label: g }, ...os.filter(([k]) => has(k)).map(([k, l]) => el("option", { value: k }, (g.startsWith("Absolute") ? "Absolute · " : "Relative · ") + l)))));
-    function syncOptimum() {
-      const want = basis === "rel" ? "optimum_posts" : isRef(etaSel) ? "absolute_optimum_posts" : etaSel < meta.eta ? "absolute_optimum_eta_low_posts" : "absolute_optimum_eta_high_posts";
-      if (has(want) && sel.value !== want) { sel.value = want; drawAlloc(); drawPipe(); }
-    }
+      ...OPTS.map(([g, os]) => el("optgroup", { label: g }, ...os.filter(([k]) => has(k)).map(([k, l, twin]) => el("option", { value: k }, optLabel(g, k, l, twin))))));
     const allocBody = el("tbody");
     const totalPosts = (k) => P.reduce((s, p) => s + (p[k] || 0), 0);
     function drawAlloc() {
@@ -398,11 +419,11 @@
     const pipeLegend = el("div", { class: "legend" }, ...P.map((p) => el("span", null, el("i", { style: `background:${colorOf[p.id]}` }), p.short_name || p.name)),
       el("span", null, el("i", { class: "otherswatch" }), "Other / not covered"));
     sel.addEventListener("change", () => { drawAlloc(); drawPipe(); });
-    if (has("absolute_optimum_posts")) sel.value = "absolute_optimum_posts";
+    sel.value = has("optimum_posts") ? "optimum_posts" : sel.value;
     drawAlloc(); drawPipe(); drawLevels();
     const allocBox = el("div", null,
-      el("h2", null, "Actual and optimal executives"),
-      el("p", { class: "note" }, "The optimal executive is the allocation of the same posts that maximises citizens' welfare given their affinities for all rated parties. It follows the choice of affinities and curvature above; the menu also shows how it changes with governance costs and other choices."),
+      el("h2", { id: "execs" }, "Actual and optimal executives"),
+      el("p", { class: "note" }, "In relative affinities, as in Section 6 of the paper. The optimal executive is the allocation of the same posts that maximises citizens' welfare given how much they value every rated party, relative to their most valued one. The menu shows how it changes with the curvature of utility and other choices, and gives the optima in absolute affinities, including those with governance costs of Section 7."),
       el("div", { class: "controls" }, el("label", null, "Optimal executive: ", sel)),
       el("div", { class: "card" }, pipe, pipeLegend,
         el("p", { class: "note", style: "margin:8px 0 0" }, "From first preferences to posts: parties' shares of first preferences (declared closest party), of official votes and seats, and of partisan posts in the actual and the optimal executive. Parties are coloured from left (red) to right (blue).")),
