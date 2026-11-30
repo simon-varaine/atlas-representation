@@ -256,7 +256,9 @@
     if (!row) { root.replaceChildren(el("p", null, "Election not found. ", el("a", { href: "index.html" }, "Back to the list."))); return; }
     const isESS = row.source === "ESS";
     const [d, G] = await Promise.all([getJSON("data/" + row.file), getJSON("data/" + (isESS ? row.file.replace(/^ess\//, "ess_grid/") : row.grid)).catch(() => null)]);
-    const md = d.metadata, cx = d.context, P = d.parties;
+    const md = d.metadata, cx = d.context;
+    // parties ordered from left to right; parties without a position go last
+    const P = [...d.parties].map((p, i) => [p, i]).sort((a, b) => ((a[0].left_right ?? 99) - (b[0].left_right ?? 99)) || (a[1] - b[1])).map((x) => x[0]);
     const kap = meta.kappa;
     const nameOf = Object.fromEntries(P.map((p) => [String(p.id), p.short_name || p.name]));
     const order = G ? G.party_order.map(String) : P.map((p) => String(p.id));
@@ -440,7 +442,10 @@
     const allocBody = el("tbody");
     const LR = ["#b2182b", "#d6604d", "#e3866a", "#c98fa6", "#9a8cc4", "#6f9bd0", "#4a86c5", "#2c6aa8", "#174a7c"];
     const colorOf = {};
-    P.forEach((p, i) => { colorOf[p.id] = LR[Math.round(i * (LR.length - 1) / Math.max(1, P.length - 1))]; });
+    const placed = P.filter((p) => p.left_right !== null && p.left_right !== undefined);
+    // colour mixes the party's rank and its position on the 0-10 scale, so that colours stay distinct and comparable across elections
+    placed.forEach((p, i) => { const t = 0.5 * (i / Math.max(1, placed.length - 1)) + 0.5 * Math.max(0, Math.min(1, p.left_right / 10)); colorOf[p.id] = LR[Math.round(t * (LR.length - 1))]; });
+    P.forEach((p) => { if (!colorOf[p.id]) colorOf[p.id] = "#9a968c"; });
     const lightText = (hex) => { const n = parseInt(hex.slice(1), 16); const r = n >> 16, g = (n >> 8) & 255, b2 = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b2) < 150; };
     const pipe = el("div", { class: "pipe" });
     function optimalPosts() {
