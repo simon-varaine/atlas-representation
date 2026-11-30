@@ -202,3 +202,5 @@ details.posts summary { font-size: 14px; }
 .yc { font-size: 12.5px; padding: 2px 7px; border-radius: 999px; color: var(--ink-2); border: 1px solid transparent; font-variant-numeric: tabular-nums; }
 a.yc:hover { border-color: var(--rule); text-decoration: none; }
 .yc.cur { background: var(--ink); color: var(--surface); font-weight: 600; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 4px; max-width: 560px; }
+.relstats .card { background: var(--surface-2); border-color: transparent; }

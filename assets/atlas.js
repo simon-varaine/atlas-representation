@@ -271,7 +271,7 @@
     let etaSel = etas.find(isRef) ?? etas[0];
     let basis = "abs";
     const BASES = {
-      abs: { label: "Absolute affinities", desc: "Accounts for how highly citizens rate the parties on offer.", anchor: "1 = the whole executive held by a party the citizen rates 10/10." },
+      abs: { label: "Absolute affinities", desc: "How much representation citizens obtain from the executive actually formed, and why it is not higher. Absolute affinities: they account for how highly citizens rate the parties on offer.", anchor: "1 = the whole executive held by a party the citizen rates 10/10." },
       rel: { label: "Relative affinities (Section 6)", desc: "Takes each citizen's most valued party on offer as her reference for full representation, as in Section 6 of the paper.", anchor: "1 = the whole executive held by the citizen's own most valued party." },
     };
     const basisSeg = el("div", { class: "seg", role: "group", "aria-label": "Affinities" });
@@ -339,7 +339,7 @@
       if (L.na) { gaugeInner.append(el("p", { class: "note" }, L.na)); return; }
       tiles.append(
         stat("Realised representation", fmt(L.real, 2), "with the actual executive"),
-        stat("Allocation loss", fmt(nz(L.best - L.real), 3), L.rank ? `rank ${L.rank} of 146 (1 = largest)` : "the actual executive falls short of the optimal one"),
+        stat("Allocation loss", fmt(nz(L.best - L.real), 3), "the actual executive falls short of the optimal one"),
         ...(basis === "abs" ? [stat("Supply loss", fmt(nz(1 - L.pot), 3), "no party on offer fully represents citizens")] : []),
         stat("Conflict loss", fmt(nz(L.pot - L.best), 3), "citizens must share one executive"));
       tiles.className = basis === "abs" ? "grid4" : "grid3";
@@ -361,7 +361,7 @@
     }
     const gaugeBox = el("div", { class: "card", style: "margin-top:18px" },
       el("div", { class: "gaugehead" }, el("strong", null, "From full representation to the executive actually formed")),
-      el("div", { class: "gaugectl" }, basisSeg, etaSeg),
+      el("div", { class: "gaugectl" }, etaSeg),
       basisDesc, tiles, gaugeInner, cmpLine, unitNote);
 
     // ---------- actual and optimal executives ----------
@@ -452,7 +452,10 @@
     drawAlloc(); drawPipe(); drawLevels();
     const allocBox = el("div", null,
       el("h2", { id: "execs" }, "Actual and optimal executives"),
-      el("p", { class: "note" }, "In relative affinities, as in Section 6 of the paper. The optimal executive is the allocation of the same posts that maximises citizens' welfare given how much they value every rated party, relative to their most valued one. The menu shows how it changes with the curvature of utility and other choices, and gives the optima in absolute affinities, including those with governance costs of Section 7."),
+      el("p", { class: "note" }, "How could the same posts be better divided among the parties on offer? In relative affinities, as in Section 6 of the paper: each citizen's most valued party is her reference. The optimal executive maximises citizens' welfare given how much they value every rated party. The menu shows how it changes with the curvature of utility and other choices, and gives the optima in absolute affinities, including those with the governance costs of Section 7."),
+      el("div", { class: "grid2 relstats" },
+        stat("Allocation loss", fmt(rl.certainty_equivalent_loss, 3), "relative affinities, η = 0.74, κ = 0 (Section 6)"),
+        stat("Rank", md.main_sample && rl.main_sample_rank ? `${rl.main_sample_rank} / 146` : "–", md.main_sample ? "in the main sample (1 = largest loss)" : "pure presidential elections are not ranked")),
       el("div", { class: "controls" }, el("label", null, "Optimal executive: ", sel)),
       el("div", { class: "card" }, pipe, pipeLegend,
         el("p", { class: "note", style: "margin:8px 0 0" }, "From first preferences to posts: parties' shares of first preferences (declared closest party), of official votes and seats, and of partisan posts in the actual and the optimal executive. Parties are coloured from left (red) to right (blue).")),
