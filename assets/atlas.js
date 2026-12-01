@@ -65,16 +65,16 @@
     const SRC = {
       CSES: { all: summary, unit: "elections", dateHead: "Election ↕",
         measures: {
+          realised: { label: "Realised representation", tip: "Realised representation", col: "var(--s-realised)", head: "Realised", level: true },
           loss_abs: { label: "Allocation loss", tip: "Allocation loss", rank: "rank_abs", col: "var(--s-alloc)", head: "Allocation" },
           supply: { label: "Supply loss", tip: "Supply loss", col: "var(--s-supply)", head: "Supply" },
           conflict: { label: "Conflict loss", tip: "Conflict loss", col: "var(--s-conflict)", head: "Conflict" },
-          realised: { label: "Realised representation", tip: "Realised representation", col: "var(--s-realised)", head: "Realised", level: true },
         } },
       ESS: { all: summaryESS, unit: "contexts", dateHead: "Survey ↕",
         measures: { loss: { label: "Allocation loss (relative, reconstructed)", tip: "Allocation loss, relative reconstructed affinities", rank: "rank", col: "var(--s-alloc)", head: "Allocation" } } },
     };
     const kept = (s) => SRC[s].all.filter((r) => r.file);
-    const state = { src: new URLSearchParams(location.search).get("source") === "ESS" ? "ESS" : "CSES", q: "", regime: "all", sort: "country", dir: 1, iso: null, m: "loss_abs" };
+    const state = { src: new URLSearchParams(location.search).get("source") === "ESS" ? "ESS" : "CSES", q: "", regime: "all", sort: "country", dir: 1, iso: null, m: "realised" };
     const tbody = $("#tbl tbody");
     const val = (r) => r[state.m];
     const yrs = kept("CSES").map((r) => +year(r.election_date)).filter(Boolean);
